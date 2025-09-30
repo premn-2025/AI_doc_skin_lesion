@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api } from '../services/api'
 
 export default function ApplyDoctor(){
-  const [form, setForm] = useState({ first_name:'', last_name:'', email:'', password:'', specialization:'', license_no:'', department:'' })
+  const [form, setForm] = useState({ first_name:'', last_name:'', email:'', password:'', specialization:'Dermatology', license_no:'' })
   const [msg, setMsg] = useState('')
   const set = (k,v)=> setForm(prev=>({...prev,[k]:v}))
 
@@ -23,28 +23,39 @@ export default function ApplyDoctor(){
         </div>
         <h1 className="text-2xl font-semibold text-center">Apply as Doctor</h1>
         <p className="text-center text-textMuted">Your account will be reviewed by an admin.</p>
-        <form onSubmit={submit} className="card stack mt-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input className="border border-borderGray rounded-lg px-3 py-2" placeholder="First name" value={form.first_name} onChange={e=>set('first_name', e.target.value)} required />
-            <input className="border border-borderGray rounded-lg px-3 py-2" placeholder="Last name" value={form.last_name} onChange={e=>set('last_name', e.target.value)} required />
+        <form onSubmit={submit} className="card stack mt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+              <input placeholder="Enter your first name" value={form.first_name} onChange={e=>set('first_name', e.target.value)} required />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+              <input placeholder="Enter your last name" value={form.last_name} onChange={e=>set('last_name', e.target.value)} required />
+            </div>
           </div>
-          <input className="border border-borderGray rounded-lg px-3 py-2" type="email" placeholder="Email" value={form.email} onChange={e=>set('email', e.target.value)} required />
-          <input className="border border-borderGray rounded-lg px-3 py-2" type="password" placeholder="Password" value={form.password} onChange={e=>set('password', e.target.value)} required />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input className="border border-borderGray rounded-lg px-3 py-2" placeholder="Specialization" value={form.specialization} onChange={e=>set('specialization', e.target.value)} />
-            <input className="border border-borderGray rounded-lg px-3 py-2" placeholder="License No" value={form.license_no} onChange={e=>set('license_no', e.target.value)} />
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+            <input type="email" placeholder="your.email@example.com" value={form.email} onChange={e=>set('email', e.target.value)} required />
           </div>
-          <select className="border border-borderGray rounded-lg px-3 py-2" value={form.department} onChange={e=>set('department', e.target.value)} required>
-            <option value="">Select Department</option>
-            <option>Dermatology</option>
-            <option>Cardiology</option>
-            <option>Orthopedics</option>
-            <option>Pediatrics</option>
-            <option>Oncology</option>
-            <option>General Medicine</option>
-          </select>
-          <button className="btn-primary" type="submit">Submit Application</button>
-          {msg && <div className="text-success text-sm">{msg}</div>}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+            <input type="password" placeholder="Create a secure password" value={form.password} onChange={e=>set('password', e.target.value)} required />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Medical License Number</label>
+              <input placeholder="Enter your license number" value={form.license_no} onChange={e=>set('license_no', e.target.value)} required />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Specialization</label>
+              <div className="px-4 py-3 rounded-lg bg-blue-50 border border-blue-200 flex items-center">
+                <span className="text-blue-700 font-medium">Dermatology</span>
+              </div>
+            </div>
+          </div>
+          <button className="btn-primary mt-2" type="submit">Submit Application</button>
+          {msg && <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm mt-2">{msg}</div>}
         </form>
       </div>
     </div>

@@ -1,39 +1,27 @@
-import torch
-import torch.nn as nn
-import torchvision.transforms as transforms
-from PIL import Image
-from backend.ml.model import SkinCancerResNet
+"""Utility helpers for manual model spot-checks.
 
-# device setup
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+The script intentionally reuses the production inference pipeline so that
+preprocessing, weight discovery, and label semantics stay consistent between
+experiments and the live API.
+"""
 
-# load model
-model = SkinCancerResNet(num_classes=2).to(device)
-model.load_state_dict(torch.load("model_weights.pth", map_location=device))
-model.eval()
+from pathlib import Path
 
-# define class names (adjust if you used more labels)
-class_names = ["Benign", "Malignant"]
+from backend.inference import MelanomaInference
 
-# image transforms (must match your training transforms)
-transform = transforms.Compose([
-    transforms.Resize((224, 224)),  
-    transforms.ToTensor(),
-    transforms.Normalize(mean=[0.485, 0.456, 0.406],  # ImageNet values
-                         std=[0.229, 0.224, 0.225])
-])
 
-def predict_image(image_path):
-    image = Image.open(image_path).convert("RGB")
-    image = transform(image).unsqueeze(0).to(device)  # add batch dimension
+_INFER = MelanomaInference()
 
-    with torch.no_grad():
-        outputs = model(image)
-        _, predicted = torch.max(outputs, 1)
-    
-    return class_names[predicted.item()]
+
+def predict_image(image_path: str) -> str:
+    """Return the predicted label for ``image_path``."""
+    result = _INFER.predict_path(image_path)
+    return str(result.get("label", "unknown")).capitalize()
+
 
 if __name__ == "__main__":
-    test_image_path = "dataset/melanoma_cancer_dataset/test/malignant/melanoma_10109.jpg"  # replace with your image file
-    prediction = predict_image(test_image_path)
+    sample = Path("dataset/melanoma_cancer_dataset/test/malignant/melanoma_10109.jpg")
+    if not sample.exists():
+        raise SystemExit(f"Sample image not found: {sample}")
+    prediction = predict_image(str(sample))
     print(f"Prediction: {prediction}")

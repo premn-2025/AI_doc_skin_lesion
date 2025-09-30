@@ -105,6 +105,7 @@ def get_transactions(
             "user_id": txn.user_id,
             "amount": txn.amount,
             "status": txn.status,
+            "category": txn.category,
             "created_at": txn.created_at,
             "method": getattr(meta, 'method', None) if meta else None,
             "reference": getattr(meta, 'reference', None) if meta else None,

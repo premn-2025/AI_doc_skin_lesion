@@ -9,7 +9,7 @@ function useDoctorId(){
   const [doctorId, setDoctorId] = useState<number|null>(null)
   useEffect(()=>{(async()=>{
     try{
-      const me = await api.me(); const docs = await api.listDoctors('')
+      const me = await api.me(); const docs = await api.listDoctors('', { include_hidden: true })
       const mine = (docs||[]).find((d:any)=> d.user_id===me.user_id)
       setDoctorId(mine?.doctor_id ?? null)
     }catch{ setDoctorId(null) }

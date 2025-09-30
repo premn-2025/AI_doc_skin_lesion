@@ -44,9 +44,8 @@ def list_doctor_applications(
             "email": user.email if user else "",
             "first_name": a.first_name,
             "last_name": a.last_name,
-            "specialization": a.specialization,
+            "specialization": a.specialization or "Dermatology",
             "license_no": a.license_no,
-            "department": a.hospital,
             "status": a.status,
             "created_at": a.created_at,
         })
@@ -63,7 +62,7 @@ def export_doctor_applications_csv(
     data = list_doctor_applications(status, q, 1, 1000, db)  # type: ignore
     items = data["items"] if isinstance(data, dict) else data
     buf = io.StringIO()
-    fields = ["application_id","user_id","username","email","first_name","last_name","specialization","license_no","department","status","created_at"]
+    fields = ["application_id","user_id","username","email","first_name","last_name","specialization","license_no","status","created_at"]
     w = csv.DictWriter(buf, fieldnames=fields)
     w.writeheader()
     for r in items:
@@ -87,6 +86,12 @@ def approve_doctor_application(application_id: int, db: Session = Depends(get_db
     # Create doctor profile
     doctor = models.Doctor(user_id=user.user_id, specialization=app.specialization)
     db.add(doctor)
+    # Ensure a profile record exists so visibility/bio can be managed
+    db.flush()
+    existing_profile = db.query(models.DoctorProfile).filter(models.DoctorProfile.doctor_id == doctor.doctor_id).first()
+    if not existing_profile:
+        profile = models.DoctorProfile(doctor_id=doctor.doctor_id, bio=None, visibility='true')
+        db.add(profile)
     # Update statuses
     user.role = "DOCTOR"
     # Set display name to first + last for better UX

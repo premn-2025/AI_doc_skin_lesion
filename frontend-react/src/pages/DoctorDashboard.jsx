@@ -35,7 +35,7 @@ export default function DoctorDashboard(){
           <div className="space-y-2">
             {todayApps.map(a=> (
               <div key={a.appointment_id} className="flex items-center justify-between">
-                <div className="text-sm">{new Date(a.appointment_date).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} · PID {a.patient_id} · {a.reason||'Consultation'}</div>
+                <div className="text-sm">PID {a.patient_id} · {a.reason||'Consultation'}</div>
                 <a className="text-primaryBlue" href="/appointments">Open</a>
               </div>
             ))}

@@ -1,7 +1,7 @@
 // Main Bicep template for AI Doctor Skin Lesion Application
 // Deploys all required Azure services with enterprise-grade security and monitoring
 
-targetScope = 'subscription'
+targetScope = 'resourceGroup'
 
 @description('The name of the workload that is being deployed. Up to 10 characters long.')
 @minLength(2)
@@ -13,10 +13,10 @@ param workloadName string = 'aidoctor'
 param environmentName string = 'dev'
 
 @description('The location of this regional hub. All resources will be created in this region.')
-param location string = deployment().location
+param location string
 
 @description('Resource naming token for unique resource names')
-param resourceToken string = uniqueString(subscription().id, workloadName, environmentName)
+param resourceToken string = uniqueString(resourceGroup().id, workloadName, environmentName)
 
 @description('Tags to apply to all resources')
 param tags object = {
@@ -27,18 +27,8 @@ param tags object = {
   project: 'ai-doctor-skin-lesion'
 }
 
-// ========== RESOURCE GROUP ==========
-resource resourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {
-  name: 'rg-${workloadName}-${environmentName}-${resourceToken}'
-  location: location
-  tags: union(tags, {
-    'azd-env-name': environmentName
-  })
-}
-
 // ========== NETWORKING MODULE ==========
 module networking 'modules/networking.bicep' = {
-  scope: resourceGroup
   name: 'networking-deployment'
   params: {
     workloadName: workloadName
@@ -51,7 +41,6 @@ module networking 'modules/networking.bicep' = {
 
 // ========== SECURITY MODULE ==========
 module security 'modules/security.bicep' = {
-  scope: resourceGroup
   name: 'security-deployment'
   params: {
     workloadName: workloadName
@@ -66,7 +55,6 @@ module security 'modules/security.bicep' = {
 
 // ========== STORAGE MODULE ==========
 module storage 'modules/storage.bicep' = {
-  scope: resourceGroup
   name: 'storage-deployment'
   params: {
     workloadName: workloadName
@@ -81,7 +69,6 @@ module storage 'modules/storage.bicep' = {
 
 // ========== DATABASE MODULE ==========
 module database 'modules/database.bicep' = {
-  scope: resourceGroup
   name: 'database-deployment'
   params: {
     workloadName: workloadName
@@ -97,7 +84,6 @@ module database 'modules/database.bicep' = {
 
 // ========== MONITORING MODULE ==========
 module monitoring 'modules/monitoring.bicep' = {
-  scope: resourceGroup
   name: 'monitoring-deployment'
   params: {
     workloadName: workloadName
@@ -110,7 +96,6 @@ module monitoring 'modules/monitoring.bicep' = {
 
 // ========== COMPUTE MODULE ==========
 module compute 'modules/compute.bicep' = {
-  scope: resourceGroup
   name: 'compute-deployment'
   params: {
     workloadName: workloadName
@@ -118,12 +103,10 @@ module compute 'modules/compute.bicep' = {
     location: location
     resourceToken: resourceToken
     tags: tags
-    vnetId: networking.outputs.vnetId
     appSubnetId: networking.outputs.appSubnetId
     privateSubnetId: networking.outputs.privateSubnetId
     keyVaultId: security.outputs.keyVaultId
-    sqlConnectionString: database.outputs.sqlConnectionString
-    storageConnectionString: storage.outputs.storageConnectionString
+    storageAccountName: storage.outputs.storageAccountName
     applicationInsightsConnectionString: monitoring.outputs.applicationInsightsConnectionString
     logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId
     userAssignedIdentityId: security.outputs.userAssignedIdentityId
@@ -131,9 +114,20 @@ module compute 'modules/compute.bicep' = {
   }
 }
 
+// ========== EVENT PROCESSING MODULE ==========
+module events 'modules/events.bicep' = {
+  name: 'events-deployment'
+  params: {
+    workloadName: workloadName
+    environmentName: environmentName
+    location: location
+    resourceToken: resourceToken
+    tags: tags
+  }
+}
+
 // ========== AZURE AD B2C MODULE ==========
 module authentication 'modules/authentication.bicep' = {
-  scope: resourceGroup
   name: 'authentication-deployment'
   params: {
     workloadName: workloadName
@@ -148,7 +142,6 @@ module authentication 'modules/authentication.bicep' = {
 
 // ========== BACKUP & RECOVERY MODULE ==========
 module backup 'modules/backup.bicep' = {
-  scope: resourceGroup
   name: 'backup-deployment'
   params: {
     workloadName: workloadName
@@ -163,14 +156,14 @@ module backup 'modules/backup.bicep' = {
 }
 
 // ========== OUTPUTS ==========
-output resourceGroupName string = resourceGroup.name
+output resourceGroupName string = resourceGroup().name
 output location string = location
 output environmentName string = environmentName
 
 // Networking outputs
 output vnetId string = networking.outputs.vnetId
 output vnetName string = networking.outputs.vnetName
-output applicationGatewayFqdn string = networking.outputs.applicationGatewayFqdn
+// output applicationGatewayFqdn string = networking.outputs.applicationGatewayFqdn  // TEMPORARILY COMMENTED OUT
 
 // Security outputs
 output keyVaultName string = security.outputs.keyVaultName
@@ -200,6 +193,10 @@ output applicationInsightsName string = monitoring.outputs.applicationInsightsNa
 // Authentication outputs
 output azureAdB2cTenant string = authentication.outputs.azureAdB2cTenant
 output azureAdClientId string = authentication.outputs.azureAdClientId
+
+// Event Processing outputs
+output eventGridTopicName string = events.outputs.eventGridTopicName
+output logicAppName string = events.outputs.logicAppName
 
 // Backup outputs
 output recoveryServicesVaultName string = backup.outputs.recoveryServicesVaultName

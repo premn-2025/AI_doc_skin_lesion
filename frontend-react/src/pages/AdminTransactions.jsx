@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '../services/api'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 import DetailsDrawer from '../components/DetailsDrawer.jsx'
@@ -17,14 +17,33 @@ export default function AdminTransactions(){
   const [amountMax, setAmountMax] = useState('')
   const [sel, setSel] = useState(null)
   const [confirm, setConfirm] = useState({ open:false, id:null, newStatus:'', reason:'' })
+  const [summary, setSummary] = useState(null)
 
   async function load(p=page){
     const res = await api.adminListTransactions({ q, status, method, category, start, end, amount_min: amountMin||undefined, amount_max: amountMax||undefined, page:p, page_size: 30 })
     setItems(res.items||[]); setTotal(res.total||0); setPage(res.page||p)
   }
   useEffect(()=>{ load(1) }, [q, status, method, category, start, end, amountMin, amountMax])
+  useEffect(()=>{ (async()=>{ try{
+    const res = await api.transactionsSummary()
+    setSummary({
+      pending: res.pending || 0,
+      completed: res.completed || 0,
+      refunded: res.refunded || 0,
+      failed: res.failed || 0,
+      count: res.count || 0,
+    })
+  }catch{} })() },[])
 
   const maxPage = Math.max(1, Math.ceil(total/30))
+  const methodSummary = useMemo(()=>{
+    const map = new Map()
+    items.forEach(t => {
+      const key = (t.method || 'Unspecified').toUpperCase()
+      map.set(key, (map.get(key)||0) + t.amount)
+    })
+    return Array.from(map.entries()).sort((a,b)=> b[1]-a[1])
+  }, [items])
 
   function openConfirm(id, newStatus){ setConfirm({ open:true, id, newStatus, reason:'' }) }
   async function doConfirm(){
@@ -63,6 +82,15 @@ export default function AdminTransactions(){
         </div>
       </div>
 
+      {summary && (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+          <SummaryCard label="Pending" value={summary.pending} tone="text-amber-700" />
+          <SummaryCard label="Completed" value={summary.completed} tone="text-emerald-700" />
+          <SummaryCard label="Refunded" value={summary.refunded} tone="text-cyan-700" />
+          <SummaryCard label="Total records" value={summary.count} prefix="" formatter={(v)=>v} tone="text-slate-700" />
+        </div>
+      )}
+
       <div className="card" style={{overflowX:'auto'}}>
         <table>
           <thead className="sticky top-0"><tr><th>ID</th><th>User</th><th>Email</th><th>Amount</th><th>Status</th><th>Method</th><th>Reference</th><th>Created</th><th>Actions</th></tr></thead>
@@ -91,6 +119,20 @@ export default function AdminTransactions(){
           </tbody>
         </table>
       </div>
+
+      {methodSummary.length > 0 && (
+        <div className="card mt-4">
+          <h3 className="font-semibold mb-2">Payment method mix</h3>
+          <ul className="grid gap-2">
+            {methodSummary.map(([label, amount])=> (
+              <li key={label} className="flex items-center justify-between text-sm">
+                <span>{label}</span>
+                <span>₹ {amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="row mt-2" style={{justifyContent:'space-between'}}>
         <div className="muted">Page {page} of {Math.max(1, Math.ceil(total/30))} ({total} total)</div>
@@ -129,3 +171,12 @@ export default function AdminTransactions(){
   )
 }
 
+function SummaryCard({ label, value, prefix='₹ ', tone='', formatter }){
+  const display = formatter ? formatter(value) : value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return (
+    <div className="card px-4 py-3">
+      <div className="text-xs uppercase tracking-wide muted">{label}</div>
+      <div className={`text-lg font-semibold ${tone}`}>{`${prefix}${display}`}</div>
+    </div>
+  )
+}

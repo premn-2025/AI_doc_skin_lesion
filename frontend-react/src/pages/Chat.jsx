@@ -11,6 +11,8 @@ export default function Chat(){
   const [selectedSession, setSelectedSession] = useState(null)
   const patientId = parseInt(localStorage.getItem('patient_id'))
   const username = localStorage.getItem('username')
+  const role = (localStorage.getItem('role')||'').toUpperCase()
+  const [latestReport, setLatestReport] = useState(null)
 
   useEffect(()=>{
     api.llmStatus().then(s=> setStatus(s.provider)).catch(()=>{})
@@ -21,7 +23,12 @@ export default function Chat(){
     }catch{}
     const hasSession = !!(localStorage.getItem('user_id') || localStorage.getItem('patient_id'))
     if (hasSession) { api.aiListSessions().then(setSessions).catch(()=>{}) }
-  },[])
+    if (role === 'PATIENT' && patientId){
+      api.listDiagnosisReports(patientId).then(reports=>{
+        if (reports && reports.length){ setLatestReport(reports[0]) }
+      }).catch(()=>{})
+    }
+  },[role, patientId])
 
   useEffect(()=>{
     try{ localStorage.setItem('chat_history', JSON.stringify(messages.slice(-50))) }catch{}
@@ -67,7 +74,7 @@ export default function Chat(){
   ]
 
   async function saveCurrentToHistory(){
-    if (!messages || messages.length===0) return
+    if (role !== 'PATIENT' || !messages || messages.length===0) return
     let title = messages.find(m=> m.who==='You')?.text || 'Chat'
     if (title.length>50) title = title.slice(0,50)+'…'
     try{
@@ -110,11 +117,21 @@ export default function Chat(){
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
       <div className="lg:col-span-3 flex flex-col min-h-[60vh]">
-        <div className="flex items-center gap-2 mb-2">
+        <div className="flex flex-wrap items-center gap-2 mb-2">
           <h1 className="text-2xl font-semibold">AI Doctor Chat</h1>
           <span className="chip">{getProviderDisplayName(status)}</span>
           {pending && <span className="chip">AI is typing…</span>}
         </div>
+        <p className="text-xs muted mb-3">
+          This assistant provides educational guidance only. It does not replace examinations, biopsies, or clinician judgment.
+        </p>
+        {role==='PATIENT' && latestReport && (
+          <div className="card mb-3">
+            <div className="text-sm font-semibold mb-1">Latest lesion report</div>
+            <div className="text-sm">{new Date(latestReport.created_at).toLocaleString()} — {latestReport.prediction||'Unknown'}</div>
+            <div className="text-xs muted">{latestReport.summary||'No summary available.'}</div>
+          </div>
+        )}
         <div className="chatbox flex-1 overflow-y-auto">
           {messages.map((m,i)=> (
             <div key={i} className={"bubble "+(m.who==='You'?'me':'ai')}>
@@ -129,9 +146,13 @@ export default function Chat(){
           ))}
         </div>
         <div className="row sticky bottom-0 mt-3">
-          <button className="btn-ghost" onClick={()=> { setMessages([]); setSelectedSession(null) }}>New chat</button>
-          <button className="btn-ghost" onClick={saveCurrentToHistory}>Save to history</button>
-          <button className="btn-ghost" onClick={()=> { const last=messages.filter(m=>m.who==='AI').slice(-1)[0]; if(last) navigator.clipboard.writeText(last.text||'') }}>Copy last</button>
+          <button className="btn-ghost" onClick={()=> { setMessages([]); setSelectedSession(null); localStorage.removeItem('chat_history') }}>New chat</button>
+          {role==='PATIENT' && (
+            <>
+              <button className="btn-ghost" onClick={saveCurrentToHistory}>Save to history</button>
+              <button className="btn-ghost" onClick={()=> { const last=messages.filter(m=>m.who==='AI').slice(-1)[0]; if(last) navigator.clipboard.writeText(last.text||'') }}>Copy last</button>
+            </>
+          )}
         </div>
         <form onSubmit={send} className="row sticky bottom-0">
           <input className="flex-1" value={input} onChange={e=>setInput(e.target.value)} placeholder={"Message as "+(username||'you')} disabled={pending} />
@@ -147,26 +168,32 @@ export default function Chat(){
             ))}
           </div>
         </div>
-        <div className="card">
-          <h3 className="text-lg font-semibold mb-2">Chat history</h3>
-          {sessions.length===0 ? (
-            <div className="muted">No saved sessions.
-            </div>
-          ) : (
-            <ul className="space-y-2">
-              {sessions.map(s=> (
-                <li key={s.session_id} className={"p-2 rounded-md border "+(selectedSession===s.session_id?"border-primaryBlue bg-slate-50":"border-borderGray hover:bg-slate-50") }>
-                  <div className="text-sm font-medium truncate">{s.title}</div>
-                  <div className="text-xs muted">{new Date(s.created_at).toLocaleString()}</div>
-                  <div className="row mt-1">
-                    <button className="btn-ghost btn-sm" onClick={()=> loadSession(s.session_id)}>Open</button>
-                    <button className="btn-ghost btn-sm" onClick={()=> deleteSession(s.session_id)}>Delete</button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {role==='PATIENT' ? (
+          <div className="card">
+            <h3 className="text-lg font-semibold mb-2">Chat history</h3>
+            {sessions.length===0 ? (
+              <div className="muted">No saved sessions.</div>
+            ) : (
+              <ul className="space-y-2">
+                {sessions.map(s=> (
+                  <li key={s.session_id} className={"p-2 rounded-md border "+(selectedSession===s.session_id?"border-primaryBlue bg-slate-50":"border-borderGray hover:bg-slate-50") }>
+                    <div className="text-sm font-medium truncate">{s.title}</div>
+                    <div className="text-xs muted">{new Date(s.created_at).toLocaleString()}</div>
+                    <div className="row mt-1">
+                      <button className="btn-ghost btn-sm" onClick={()=> loadSession(s.session_id)}>Open</button>
+                      <button className="btn-ghost btn-sm" onClick={()=> deleteSession(s.session_id)}>Delete</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <div className="card">
+            <h3 className="text-lg font-semibold mb-2">Clinician tip</h3>
+            <p className="text-sm muted">AI chat is primarily designed for patient self-education. Share conversation snippets with patients from the dashboard instead of saving sessions here.</p>
+          </div>
+        )}
       </aside>
     </div>
   )

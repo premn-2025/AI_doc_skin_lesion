@@ -5,6 +5,7 @@ from backend import crud, schemas, models
 from backend.security import require_roles, get_current_user
 from pydantic import BaseModel
 from backend.notify import NotificationHub
+from backend.pdf_utils import save_appointment_pdf
 
 router = APIRouter()
 
@@ -16,6 +17,13 @@ def create_appointment(
     db: Session = Depends(get_db),
     user: models.User = Depends(require_roles("PATIENT", "ADMIN")),
 ):
+    # DEBUG: Log incoming request data
+    print(f"🔍 APPOINTMENT REQUEST DEBUG:")
+    print(f"   User: {user.username} (ID: {user.user_id}, Role: {user.role})")
+    print(f"   Request Data: patient_id={data.patient_id}, doctor_id={data.doctor_id}")
+    print(f"   Appointment Date: {data.appointment_date} (type: {type(data.appointment_date)})")
+    print(f"   Reason: {data.reason}")
+    
     # Patients may only create for themselves
     role = (user.role or "").upper()
     if role == "PATIENT":
@@ -28,13 +36,24 @@ def create_appointment(
     import os
     appt_dt = data.appointment_date
     weekday = appt_dt.weekday()
+    hhmm = appt_dt.strftime("%H:%M")
+    
+    print(f"   Parsed: weekday={weekday}, time={hhmm}")
+    
     avail = db.query(models.DoctorAvailability).filter(
         models.DoctorAvailability.doctor_id == data.doctor_id,
         models.DoctorAvailability.weekday == weekday,
     ).all()
-    hhmm = appt_dt.strftime("%H:%M")
+    
+    print(f"   Found {len(avail)} availability records:")
+    for a in avail:
+        print(f"     - {a.start_time} to {a.end_time}")
+    
     within = any(a.start_time <= hhmm < a.end_time for a in avail)
+    print(f"   Time within availability: {within}")
+    
     if not within:
+        print(f"   ❌ REJECTING: {hhmm} not within any availability window")
         raise HTTPException(status_code=400, detail="Selected time is outside doctor's availability")
 
     duration_min = int(os.getenv("APPOINTMENT_DURATION_MINUTES", "30"))
@@ -48,7 +67,18 @@ def create_appointment(
         if not (e_end <= appt_dt or e.appointment_date >= end_dt):
             raise HTTPException(status_code=400, detail="Time slot already booked")
 
-    return crud.create_appointment(db, data)
+    # Create appointment
+    appointment = crud.create_appointment(db, data)
+    
+    # Generate PDF confirmation
+    try:
+        pdf_url = save_appointment_pdf(appointment, db, upload_to_azure=True)
+        print(f"Generated appointment PDF: {pdf_url}")
+    except Exception as e:
+        print(f"Failed to generate appointment PDF: {e}")
+        # Don't fail the appointment creation if PDF generation fails
+    
+    return appointment
 
 @router.get("/", response_model=list[schemas.AppointmentOut])
 @router.get("", response_model=list[schemas.AppointmentOut])
@@ -74,7 +104,7 @@ class AppointmentStatusUpdate(BaseModel):
 
 
 @router.patch("/{appointment_id}/status", response_model=schemas.AppointmentOut)
-def update_status(
+async def update_status(
     appointment_id: int,
     body: AppointmentStatusUpdate,
     db: Session = Depends(get_db),
@@ -134,7 +164,7 @@ def update_status(
             user_ids.add(pat.user_id)
         if doc:
             user_ids.add(doc.user_id)
-        NotificationHub.send_many(user_ids, 'appointment_status', {
+        await NotificationHub.send_many(user_ids, 'appointment_status', {
             'appointment_id': app.appointment_id,
             'status': app.status,
         })

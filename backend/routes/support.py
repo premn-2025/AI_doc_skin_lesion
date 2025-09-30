@@ -25,8 +25,11 @@ def create_ticket(payload: dict, db: Session = Depends(get_db), user: models.Use
 @router.post("/support/newsletter/subscribe")
 def subscribe_newsletter(payload: dict, db: Session = Depends(get_db)):
     email = (payload.get("email") or "").strip()
+    consent = payload.get("consent")
     if not email:
         raise HTTPException(status_code=400, detail="Email is required")
+    if not consent:
+        raise HTTPException(status_code=400, detail="Please confirm marketing consent")
     # upsert-like behavior: ignore duplicates
     existing = db.query(models.NewsletterSubscriber).filter(models.NewsletterSubscriber.email == email).first()
     if not existing:
@@ -35,4 +38,18 @@ def subscribe_newsletter(payload: dict, db: Session = Depends(get_db)):
             db.commit()
         except Exception:
             db.rollback()
+    return {"ok": True}
+
+
+@router.delete("/support/newsletter/subscribe")
+def unsubscribe_newsletter(payload: dict, db: Session = Depends(get_db)):
+    email = (payload.get("email") or "").strip()
+    if not email:
+        raise HTTPException(status_code=400, detail="Email is required")
+    rows = db.query(models.NewsletterSubscriber).filter(models.NewsletterSubscriber.email == email).all()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Subscription not found")
+    for row in rows:
+        db.delete(row)
+    db.commit()
     return {"ok": True}

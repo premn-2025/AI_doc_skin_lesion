@@ -26,7 +26,7 @@ function useDoctorId(){
   useEffect(()=>{(async()=>{
     try{
       const me = await api.me()
-      const docs = await api.listDoctors('')
+      const docs = await api.listDoctors('', { include_hidden: true })
       const mine = (docs||[]).find((d:any)=> d.user_id === me.user_id)
       setDoctorId(mine?.doctor_id ?? null)
     }catch{ setDoctorId(null) } finally{ setLoading(false) }
@@ -114,7 +114,7 @@ export default function DoctorAppointments(){
                 return (
                   <tr key={a.appointment_id}>
                     <td>#{a.appointment_id}</td>
-                    <td>{d.toLocaleString()}</td>
+                    <td>{d.toLocaleDateString()}</td>
                     <td>PID {a.patient_id}</td>
                     <td>{a.reason||'-'}</td>
                     <td><StatusBadge status={a.status} /></td>
@@ -160,7 +160,7 @@ export default function DoctorAppointments(){
                         <div key={a.appointment_id} className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <StatusBadge status={a.status} />
-                            <div className="text-sm">{d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · PID {a.patient_id} · {a.reason||'Consultation'}</div>
+                            <div className="text-sm">PID {a.patient_id} · {a.reason||'Consultation'}</div>
                           </div>
                           <div className="flex gap-2">
                             {a.status==='Scheduled' && <button className="btn-primary btn-sm" onClick={()=>setConfirm({ id:a.appointment_id, action:'Confirm' })}>Confirm</button>}

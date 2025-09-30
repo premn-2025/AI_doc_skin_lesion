@@ -6,7 +6,7 @@ function TopBar(){
       <div className="max-w-7xl mx-auto px-6 py-2 flex items-center justify-between text-textDark">
         <div>24x7 Helpline: <b>+91-00000 00000</b></div>
         <div className="hidden sm:flex gap-4">
-          <a className="text-primary" href="#departments">Departments</a>
+          <a className="text-primary" href="#services">Services</a>
           <a className="text-primary" href="#appointments">Appointments</a>
           <a className="text-primary" href="#contact">Contact</a>
         </div>
@@ -25,7 +25,7 @@ function Header(){
           <div className="text-xl font-semibold text-textDark">AI Skin Doctor</div>
         </div>
         <nav className="hidden md:flex items-center gap-6 text-sm">
-          <a href="#departments" className="text-textDark hover:text-primary">Departments</a>
+          <a href="#services" className="text-textDark hover:text-primary">Services</a>
           <a href="#why" className="text-textDark hover:text-primary">Why Us</a>
           <a href="#research" className="text-textDark hover:text-primary">Research</a>
           <a href="#contact" className="text-textDark hover:text-primary">Contact</a>
@@ -55,7 +55,7 @@ function Hero(){
           <p className="text-textMuted mb-6">Book appointments, chat with our AI Doctor for safe skin guidance, and manage your reports — all in one secure place.</p>
           <div className="flex gap-3">
             <Link to="/register" className="btn-primary">Get Started</Link>
-            <a href="#departments" className="btn-secondary">Explore Departments</a>
+            <a href="#services" className="btn-secondary">Our Services</a>
           </div>
           <div className="mt-6 grid grid-cols-3 gap-4 text-center">
             <Stat k="Doctors" v="50+"/>
@@ -68,7 +68,7 @@ function Hero(){
             <div className="text-sm text-textMuted mb-2">AI Preview</div>
             <div className="space-y-2">
               <div className="bubble">What are melanoma warning signs?</div>
-              <div className="bubble me">Look for ABCDE: Asymmetry, irregular Borders, varied Color, Diameter >6mm, and Evolution. See a dermatologist for changing or bleeding moles.</div>
+              <div className="bubble me">Look for ABCDE: Asymmetry, irregular Borders, varied Color, Diameter &gt;6mm, and Evolution. See a dermatologist for changing or bleeding moles.</div>
             </div>
           </div>
         </div>
@@ -84,16 +84,16 @@ function Stat({k,v}){ return (
   </div>
 ) }
 
-function Departments(){
+function Services(){
   const items = [
-    { t:'Dermatology', d:'Skin, hair and nail care' },
-    { t:'Cosmetology', d:'Aesthetics & procedures' },
-    { t:'Oncology', d:'Skin cancer clinic' },
-    { t:'Pediatrics', d:'Child skin conditions' },
+    { t:'AI Diagnosis', d:'AI-powered skin lesion analysis' },
+    { t:'Expert Consultation', d:'Licensed dermatologist consultations' },
+    { t:'Treatment Plans', d:'Personalized skin care recommendations' },
+    { t:'Progress Tracking', d:'Monitor your skin health over time' },
   ]
   return (
-    <section id="departments" className="max-w-7xl mx-auto px-6 py-12">
-      <h2 className="text-2xl font-semibold mb-4">Departments</h2>
+    <section id="services" className="max-w-7xl mx-auto px-6 py-12">
+      <h2 className="text-2xl font-semibold mb-4">Our Dermatology Services</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {items.map((x,i)=> (
           <div key={i} className="card hover:shadow-lg hover:scale-[1.01] transition">
@@ -171,7 +171,7 @@ export default function Landing(){
       <TopBar />
       <Header />
       <Hero />
-      <Departments />
+      <Services />
       <Why />
       <CTA />
       <Footer />

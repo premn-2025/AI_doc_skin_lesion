@@ -2,6 +2,10 @@ import os
 import urllib.parse
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Connection priority:
 # 1) DATABASE_URL (generic SQLAlchemy URL, e.g., mysql+pymysql://user:pass@host:3306/db)
@@ -21,16 +25,37 @@ def _build_mysql_url():
         return f"mysql+pymysql://{user_q}:{pwd_q}@{host}:{port}/{db}?charset=utf8mb4"
     return None
 
+def _build_azure_sql_url(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    raw = raw.strip()
+    if not raw:
+        return None
+    # Allow using a fully-qualified SQLAlchemy URL directly
+    if raw.startswith("mssql+"):
+        return raw
+    # Azure portal typically surfaces ODBC-style key=value pairs
+    # Ensure a driver is present so pyodbc can establish TLS connections
+    segments = [seg for seg in raw.split(';') if seg]
+    keys = {seg.split('=', 1)[0].strip().lower() for seg in segments if '=' in seg}
+    if 'driver' not in keys:
+        segments.append("Driver={ODBC Driver 18 for SQL Server}")
+    # Quote the ODBC string for SQLAlchemy consumption
+    odbc = ';'.join(segments)
+    return f"mssql+pyodbc:///?odbc_connect={urllib.parse.quote_plus(odbc)}"
+
+
 DATABASE_URL = (
     os.getenv("DATABASE_URL")
     or _build_mysql_url()
-    or os.getenv("AZURE_SQL_CONNECTION_STRING")
+    or _build_azure_sql_url(os.getenv("AZURE_SQL_CONNECTION_STRING"))
     or "sqlite:///./dev.db"
 )
 
 # Extra connect args for SQLite
 is_sqlite = DATABASE_URL.startswith("sqlite")
 is_mysql = DATABASE_URL.startswith("mysql+") or DATABASE_URL.startswith("mysql")
+is_mssql = DATABASE_URL.startswith("mssql+")
 
 # Optional hard enforcement: require MySQL only
 if os.getenv("DB_REQUIRE", "").lower() in {"mysql", "mysql_only", "mysql-only"} and not is_mysql:
@@ -46,15 +71,22 @@ if is_mysql:
         "charset": "utf8mb4",
         "init_command": "SET time_zone='+00:00'",
     })
+if is_mssql:
+    # Fast-executemany gives a noticeable boost for bulk inserts over pyodbc
+    connect_args.setdefault("fast_executemany", True)
 
-engine = create_engine(
-    DATABASE_URL,
-    echo=False,
-    future=True,
-    pool_pre_ping=True,
-    connect_args=connect_args,
-    pool_recycle=280 if is_mysql else None,
-)
+engine_args = {
+    "echo": False,
+    "future": True,
+    "pool_pre_ping": True,
+    "connect_args": connect_args,
+}
+
+# Only add pool_recycle for MySQL and MSSQL
+if is_mysql or is_mssql:
+    engine_args["pool_recycle"] = 280
+
+engine = create_engine(DATABASE_URL, **engine_args)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()

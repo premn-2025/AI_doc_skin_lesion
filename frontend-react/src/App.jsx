@@ -45,7 +45,13 @@ function Protected({ children }) {
       }
     })()
   },[])
-  if (!checked) return null
+  if (!checked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-textMuted">
+        Checking your session…
+      </div>
+    )
+  }
   return children
 }
 

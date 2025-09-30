@@ -44,7 +44,7 @@ resource sqlServer 'Microsoft.Sql/servers@2023-05-01-preview' = {
     administratorLoginPassword: sqlAdminPassword
     version: '12.0'
     minimalTlsVersion: '1.2'
-    publicNetworkAccess: 'Disabled'
+    publicNetworkAccess: 'Enabled' // Changed to Enabled for firewall rules
     restrictOutboundNetworkAccess: 'Disabled'
   }
   identity: {
@@ -59,21 +59,20 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-05-01-preview' = {
   location: location
   tags: tags
   sku: {
-    name: 'GP_S_Gen5'
-    tier: 'GeneralPurpose'
-    family: 'Gen5'
-    capacity: 1
+    name: 'Basic'
+    tier: 'Basic'
+    capacity: 5 // 5 DTUs for cost optimization
   }
   properties: {
     collation: 'SQL_Latin1_General_CP1_CI_AS'
-    maxSizeBytes: 34359738368 // 32 GB
+    maxSizeBytes: 2147483648 // 2 GB for Basic tier
     catalogCollation: 'SQL_Latin1_General_CP1_CI_AS'
     zoneRedundant: false
     readScale: 'Disabled'
-    requestedBackupStorageRedundancy: 'Geo'
+    requestedBackupStorageRedundancy: 'Local' // Basic tier supports Local
     isLedgerOn: false
-    autoPauseDelay: 60 // Auto-pause after 1 hour for cost optimization
-    minCapacity: json('0.5')
+    // Removed autoPauseDelay as it conflicts with long-term retention
+    // Removed minCapacity as it's only for serverless
   }
 }
 

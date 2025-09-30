@@ -33,7 +33,14 @@
   table { @apply w-full border-collapse bg-cardBackground dark:bg-slate-900 rounded-2xl overflow-hidden; }
   thead { @apply bg-backgroundSecondary dark:bg-slate-800; }
   th, td { @apply p-3 border-b border-borderElegant dark:border-slate-700 text-left; }
-  input, select, textarea { @apply bg-white dark:bg-slate-800 border border-borderElegant dark:border-slate-700 rounded-lg px-3 py-2 text-textDark dark:text-slate-100 w-full; }
+  input, select, textarea { @apply bg-white dark:bg-slate-800 border border-borderElegant dark:border-slate-700 text-textDark dark:text-slate-100 transition-colors; }
+  input[type='checkbox'],
+  input[type='radio'] { @apply w-4 h-4 rounded border-borderElegant dark:border-slate-700 align-middle cursor-pointer; }
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea { @apply px-4 py-3 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-primaryBlue focus:border-transparent; }
+  input:invalid:not(:placeholder-shown) { @apply border-red-300 focus:ring-red-200; }
+  input:valid:not(:placeholder-shown) { @apply border-green-300; }
 }
 
 @layer components {
