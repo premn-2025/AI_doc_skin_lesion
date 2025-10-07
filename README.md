@@ -326,3 +326,26 @@ On our implementation of GAN the outputs were not well featurized, so those imag
 5. **Repeat:** This process is repeated until the desired class balance is achieved.
 
 Find our implementation of smote down [here](https://github.com/gshyamv/Skin-Lesion-Classification/tree/main/SMOTE)
+
+// ...existing code...
+### 3. Database Setup
+```bash
+# Create MySQL database
+mysql -u root -p
+CREATE DATABASE ai_doc;
+```
+
+-- run first: mysql -h 127.0.0.1 -P 3306 -u root -p
+SHOW DATABASES;
+USE ai_doc;
+SHOW TABLES;
+DESCRIBE users;
+SHOW CREATE TABLE users\G
+SELECT * FROM users LIMIT 10;
+```
+
+Optional: list all tables with approximate row counts
+```powershell
+mysql -h 127.0.0.1 -P 3306 -u root -p -D ai_doc -e "SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema='ai_doc' ORDER BY table_name;"
+```
+// ...existing code...

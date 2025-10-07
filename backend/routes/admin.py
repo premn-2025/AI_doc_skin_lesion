@@ -139,7 +139,6 @@ def overview(db: Session = Depends(get_db), user=Depends(require_roles("ADMIN"))
         "doctors": (db.query(models.Doctor).count() or db.query(models.User).filter(models.User.role == 'DOCTOR').count()),
         "appointments": db.query(models.Appointment).count(),
         "lesions": db.query(models.Lesion).count(),
-        "transactions": db.query(models.Transaction).count(),
     }
     return counts
 

@@ -83,32 +83,7 @@ export const api = {
   applyDoctor: (payload) => request('/doctors/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
   doctorGetProfile: () => request('/doctors/me/profile'),
   doctorUpdateProfile: (payload) => request('/doctors/me/profile', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) }),
-  // Transactions
-  createTransaction: (payload) => request('/transactions/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
-  listTransactions: (params) => {
-    const q = new URLSearchParams()
-    if (!params) params = {}
-    if (params.status) q.set('status', params.status)
-    if (params.q) q.set('search', params.q)
-    if (params.start) q.set('start', params.start)
-    if (params.end) q.set('end', params.end)
-    if (params.category) q.set('category', params.category)
-    if (params.method) q.set('method', params.method)
-    if (params.amount_min!=null) q.set('amount_min', params.amount_min)
-    if (params.amount_max!=null) q.set('amount_max', params.amount_max)
-    if (params.transaction_id) q.set('transaction_id', params.transaction_id)
-    const qs = q.toString();
-    return request(`/transactions${qs?`?${qs}`:''}`)
-  },
-  adminListTransactions: (params={}) => {
-    const q = new URLSearchParams(); Object.entries(params||{}).forEach(([k,v])=>{ if(v!=null && v!=='') q.set(k, v) })
-    return request(`/transactions/admin_list?${q.toString()}`)
-  },
-  transactionsSummary: (userId) => request(`/transactions/summary${userId?`?user_id=${encodeURIComponent(userId)}`:''}`),
-  updateTransactionStatus: (id, status, reason) => request(`/transactions/${id}/status`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ status, reason }) }),
-  setTransactionMeta: (id, payload) => request(`/transactions/${id}/meta`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) }),
-  refundTransaction: (id) => request(`/transactions/${id}/refund`, { method:'POST' }),
-  monthly: (months=12) => request(`/transactions/monthly?months=${months}`),
+  // Transactions removed
   // Lesions
   predictLesion: async (patientId, file, opts={}) => {
     const form = new FormData()

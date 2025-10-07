@@ -29,7 +29,6 @@ export default function AppShell({ children }){
               role==='ADMIN' ? (
                 <>
                   <Nav to="/admin" label="Admin" active={loc.pathname==='/admin'} />
-                  <Nav to="/admin/transactions" label="Transactions" active={loc.pathname==='/admin/transactions'} />
                 </>
               ) : (
                 <>
@@ -37,7 +36,7 @@ export default function AppShell({ children }){
                   <Nav to="/lesions" label="Lesion Classification" active={loc.pathname==='/lesions'} />
                   <Nav to="/chat" label="AI Chat" active={loc.pathname==='/chat'} />
                   <Nav to="/appointments" label="Appointments" active={loc.pathname==='/appointments'} />
-                  <Nav to="/transactions" label="Transactions" active={loc.pathname==='/transactions'} />
+                  
                   <Nav to="/messages" label="Messages" active={loc.pathname==='/messages'} />
                 </>
               )
@@ -74,7 +73,7 @@ export default function AppShell({ children }){
               {role==='ADMIN' ? (
                 <>
                   <Link to="/admin" className="text-primaryBlue">Admin</Link>
-                  <Link to="/transactions" className="text-primaryBlue">Transactions</Link>
+                  
                 </>
               ) : (
                 <>
@@ -82,7 +81,7 @@ export default function AppShell({ children }){
                   <Link to="/lesions" className="text-primaryBlue">Lesion Classification</Link>
                   <Link to="/chat" className="text-primaryBlue">AI Chat</Link>
                   <Link to="/appointments" className="text-primaryBlue">Appointments</Link>
-                  <Link to="/transactions" className="text-primaryBlue">Transactions</Link>
+                  
                   <Link to="/messages" className="text-primaryBlue">Messages</Link>
                   <Link to="/contact" className="text-primaryBlue">Contact</Link>
                 </>

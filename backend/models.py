@@ -101,27 +101,7 @@ class Lesion(Base):
 
     patient = relationship("Patient", back_populates="lesions")
 
-class Transaction(Base):
-    __tablename__ = "transactions"
-    transaction_id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
-    amount = Column(Float, nullable=False)
-    status = Column(String(50), default="pending")
-    category = Column(String(30), default="general")
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-
-class TransactionMeta(Base):
-    __tablename__ = "transaction_meta"
-    id = Column(Integer, primary_key=True, index=True)
-    transaction_id = Column(Integer, ForeignKey("transactions.transaction_id"), nullable=False)
-    method = Column(String(30))  # e.g., UPI, Card, Cash, Bank
-    reference = Column(String(100))
-    note = Column(String(255))
-    refund_of = Column(Integer, ForeignKey("transactions.transaction_id"), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    transaction = relationship("Transaction", foreign_keys=[transaction_id])
+# Transactions removed from the system; related models deleted
 
 
 class ChatRoom(Base):

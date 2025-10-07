@@ -58,39 +58,7 @@ class LesionOut(LesionCreate):
 
     model_config = {"from_attributes": True}
 
-# Transaction
-class TransactionCreate(BaseModel):
-    user_id: int
-    amount: float
-    status: Optional[str] = None
-    category: Optional[str] = None
-
-class TransactionOut(TransactionCreate):
-    transaction_id: int
-    created_at: datetime
-
-    model_config = {"from_attributes": True}
-
-class TransactionStatusUpdate(BaseModel):
-    status: str
-    reason: Optional[str] = None
-
-class TransactionsSummaryOut(BaseModel):
-    pending: float
-    completed: float
-    failed: float
-    refunded: float | None = 0.0
-    count: int
-
-class TransactionMetaIn(BaseModel):
-    method: Optional[str] = None
-    reference: Optional[str] = None
-    note: Optional[str] = None
-
-class TransactionDetailOut(TransactionOut):
-    method: Optional[str] = None
-    reference: Optional[str] = None
-    note: Optional[str] = None
+## Transactions removed: delete transaction-related schemas
 
 # Doctors
 class DoctorOut(BaseModel):

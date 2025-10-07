@@ -109,11 +109,8 @@ def run_simple_migrations():
         if engine.dialect.name != 'sqlite':
             return
         with engine.begin() as conn:
-            # Ensure 'category' column on transactions
-            res = conn.exec_driver_sql("PRAGMA table_info(transactions)")
-            cols = [row[1] for row in res.fetchall()]
-            if 'category' not in cols:
-                conn.exec_driver_sql("ALTER TABLE transactions ADD COLUMN category VARCHAR(30) DEFAULT 'general'")
+            # Keep sqlite pragma to ensure migrations block isn't empty
+            conn.exec_driver_sql("PRAGMA user_version")
     except Exception:
         # Non-fatal; keep app running
         pass

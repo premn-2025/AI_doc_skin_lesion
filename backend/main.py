@@ -16,7 +16,6 @@ from backend.database import engine, SessionLocal, run_simple_migrations
 from backend.routes.patients import router as patients_router
 from backend.routes.appointments import router as appointments_router
 from backend.routes.lesions import router as lesions_router
-from backend.routes.transactions import router as transactions_router
 from backend.routes.llm import router as llm_router
 from backend.auth import router as auth_router
 from backend.routes.doctors import router as doctors_router
@@ -133,7 +132,6 @@ finally:
 app.include_router(patients_router, prefix="/patients", tags=["patients"])
 app.include_router(appointments_router, prefix="/appointments", tags=["appointments"])
 app.include_router(lesions_router, prefix="/lesions", tags=["lesions"])
-app.include_router(transactions_router, prefix="/transactions", tags=["transactions"])
 app.include_router(llm_router, prefix="/llm", tags=["llm"])
 app.include_router(auth_router)
 app.include_router(doctors_router, prefix="/doctors", tags=["doctors"])

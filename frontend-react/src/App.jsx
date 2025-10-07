@@ -8,15 +8,12 @@ import DoctorDashboard from './pages/DoctorDashboard.jsx'
 import DoctorAppointments from './pages/DoctorAppointments.tsx'
 import DoctorAvailability from './pages/DoctorAvailability.tsx'
 import DoctorPatients from './pages/DoctorPatients.tsx'
-import DoctorTransactions from './pages/DoctorTransactions.tsx'
 import DoctorSettings from './pages/DoctorSettings.tsx'
 import DoctorProfile from './pages/DoctorProfile.tsx'
 import LesionUpload from './pages/LesionUpload.jsx'
 import Chat from './pages/Chat.jsx'
 import Appointments from './pages/Appointments.jsx'
-import Transactions from './pages/Transactions.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
-import AdminTransactions from './pages/AdminTransactions.jsx'
 import ApplyDoctor from './pages/ApplyDoctor.jsx'
 import Messages from './pages/Messages.jsx'
 import Contact from './pages/Contact.jsx'
@@ -69,17 +66,14 @@ export default function App() {
       <Route path="/doctor/appointments" element={<Protected><AppShell><DoctorAppointments /></AppShell></Protected>} />
       <Route path="/doctor/availability" element={<Protected><AppShell><DoctorAvailability /></AppShell></Protected>} />
       <Route path="/doctor/patients" element={<Protected><AppShell><DoctorPatients /></AppShell></Protected>} />
-      <Route path="/doctor/transactions" element={<Protected><AppShell><DoctorTransactions /></AppShell></Protected>} />
       <Route path="/doctor/settings" element={<Protected><AppShell><DoctorSettings /></AppShell></Protected>} />
       <Route path="/doctor/profile" element={<Protected><AppShell><DoctorProfile /></AppShell></Protected>} />
       <Route path="/lesions" element={<Protected><AppShell><LesionUpload /></AppShell></Protected>} />
       <Route path="/chat" element={<Protected><AppShell><Chat /></AppShell></Protected>} />
       <Route path="/messages" element={<Protected><AppShell><Messages /></AppShell></Protected>} />
       <Route path="/appointments" element={<Protected><AppShell><Appointments /></AppShell></Protected>} />
-      <Route path="/transactions" element={<Protected><AppShell><Transactions /></AppShell></Protected>} />
       <Route path="/contact" element={<AppShell><Contact /></AppShell>} />
       <Route path="/admin" element={<Protected><AppShell><AdminDashboard /></AppShell></Protected>} />
-      <Route path="/admin/transactions" element={<Protected><AppShell><AdminTransactions /></AppShell></Protected>} />
       <Route path="*" element={<AppShell><Navigate to="/dashboard" replace /></AppShell>} />
     </Routes>
   )
