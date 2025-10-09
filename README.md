@@ -6,7 +6,11 @@ A comprehensive AI-powered healthcare platform for skin lesion analysis and pati
 
 **If you just cloned this repository, the AI and LLM functionality won't work out of the box!** This is because critical files are excluded from version control for security and size reasons.
 
-### 🔧 **Quick Setup** (Recommended)
+### 👥 **Adding Collaborators** (For Repository Owners)
+- **Quick Guide**: [`QUICK_ADD_COLLABORATOR.md`](./QUICK_ADD_COLLABORATOR.md) - Fast steps to add new collaborators
+- **Full Documentation**: [`COLLABORATORS.md`](./COLLABORATORS.md) - Complete collaboration guidelines
+
+### 🔧 **Quick Setup** (For New Collaborators)
 1. **Windows**: Run `setup.bat`
 2. **Mac/Linux**: Run `chmod +x setup.sh && ./setup.sh`
 3. **Manual**: Follow the detailed guide in [`SETUP_FOR_COLLABORATORS.md`](./SETUP_FOR_COLLABORATORS.md)
