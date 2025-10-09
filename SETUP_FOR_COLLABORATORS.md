@@ -2,6 +2,16 @@
 
 This guide will help you set up the AI Doctor - Skin Lesion Analysis Platform on your local machine.
 
+## 👥 Getting Added as a Collaborator
+
+Before you begin setup, you need to be added as a collaborator to the repository:
+
+1. **Request Access**: Contact the repository owner [@premn-2025](https://github.com/premn-2025) to request collaborator access
+2. **Accept Invitation**: Once invited, check your email or visit `https://github.com/premn-2025/AI_doc_skin_lesion/invitations` to accept
+3. **Verify Access**: Ensure you can access the repository at: `https://github.com/premn-2025/AI_doc_skin_lesion`
+
+For detailed information about collaborators and contribution guidelines, see [COLLABORATORS.md](./COLLABORATORS.md).
+
 ## 📋 Prerequisites
 
 1. **Python 3.9+** installed
@@ -195,3 +205,15 @@ If you encounter issues:
 - Keep your API keys secret
 - Use strong passwords for database and admin accounts
 - In production, use more secure JWT secret keys
+
+## 🤝 Next Steps for Collaborators
+
+Once your environment is set up:
+
+1. **Read the collaboration guidelines** in [COLLABORATORS.md](./COLLABORATORS.md)
+2. **Add yourself to the collaborators list** in that file
+3. **Review the codebase** and familiarize yourself with the project structure
+4. **Check open issues** on GitHub to find areas where you can contribute
+5. **Join discussions** to stay updated on project development
+
+Happy coding! 🎉

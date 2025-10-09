@@ -285,11 +285,22 @@ The machine learning models were trained on the following medical datasets:
 
 ## 🤝 Contributing
 
+We welcome contributions from the community! Here's how you can help:
+
+### For Repository Collaborators
+If you're a collaborator with direct repository access, see [COLLABORATORS.md](./COLLABORATORS.md) for:
+- How to add new collaborators to the project
+- Collaboration guidelines and workflows
+- Areas where contributions are needed
+
+### For External Contributors
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
 3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
+
+Please read our [Contributing Guidelines](./COLLABORATORS.md) before submitting your PR.
 
 ## 📄 License
 
