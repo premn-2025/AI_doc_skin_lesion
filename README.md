@@ -2,7 +2,26 @@
 
 A comprehensive AI-powered healthcare platform for skin lesion analysis and patient-doctor communication, built with FastAPI, React, and advanced machine learning models.
 
-## 🚀 Features
+## � **For Collaborators & New Developers**
+
+**If you just cloned this repository, the AI and LLM functionality won't work out of the box!** This is because critical files are excluded from version control for security and size reasons.
+
+### 🔧 **Quick Setup** (Recommended)
+1. **Windows**: Run `setup.bat`
+2. **Mac/Linux**: Run `chmod +x setup.sh && ./setup.sh`
+3. **Manual**: Follow the detailed guide in [`SETUP_FOR_COLLABORATORS.md`](./SETUP_FOR_COLLABORATORS.md)
+
+### 📋 **What You Need**
+- API keys (Gemini AI, etc.) - See setup guide
+- Model weights (contact project owner or train your own)
+- MySQL database setup
+- Environment variables configuration
+
+**⚠️ Without these, the AI analysis and LLM chat features will not function.**
+
+---
+
+## �🚀 Features
 
 ### 🔬 AI-Powered Skin Analysis
 - **Deep Learning Model**: ResNet18-based skin lesion classification
@@ -334,8 +353,10 @@ Find our implementation of smote down [here](https://github.com/gshyamv/Skin-Les
 mysql -u root -p
 CREATE DATABASE ai_doc;
 ```
+Database:
 
--- run first: mysql -h 127.0.0.1 -P 3306 -u root -p
+mysql -h 127.0.0.1 -P 3306 -u root -p
+
 SHOW DATABASES;
 USE ai_doc;
 SHOW TABLES;
@@ -349,3 +370,14 @@ Optional: list all tables with approximate row counts
 mysql -h 127.0.0.1 -P 3306 -u root -p -D ai_doc -e "SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema='ai_doc' ORDER BY table_name;"
 ```
 // ...existing code...
+
+Backend:
+cd "D:\AI_doc_skin_lesion\AI_doc_skin_lesion"; $env:PYTHONPATH = (Get-Location).Path; cd backend; uvicorn main:app --reload --host 0.0.0.0 --port 8000
+or 
+uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+
+Frontend:
+cd 'D:\AI_doc_skin_lesion\AI_doc_skin_lesion\frontend-react'; npm install; npm run dev
+
+.venv:
+ & D:/AI_doc_skin_lesion/AI_doc_skin_lesion/.venv/Scripts/Activate.ps1
