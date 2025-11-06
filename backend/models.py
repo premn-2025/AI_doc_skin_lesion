@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Float, Boolean, Text, Enum
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Float, Boolean, Text, Enum, LargeBinary
 from sqlalchemy.orm import relationship
 from .database import Base
 from datetime import datetime
@@ -52,6 +52,7 @@ class Doctor(Base):
 
     user = relationship("User", back_populates="doctor")
     appointments = relationship("Appointment", back_populates="doctor")
+    profile = relationship("DoctorProfile", back_populates="doctor", uselist=False)
 
 
 class DoctorProfile(Base):
@@ -60,7 +61,7 @@ class DoctorProfile(Base):
     bio = Column(String(4000))
     visibility = Column(String(5), default="true")  # 'true' | 'false'
 
-    doctor = relationship("Doctor")
+    doctor = relationship("Doctor", back_populates="profile")
 
 class DoctorApplication(Base):
     __tablename__ = "doctor_applications"
@@ -90,33 +91,17 @@ class Lesion(Base):
     __tablename__ = "lesions"
     lesion_id = Column(Integer, primary_key=True, index=True)
     patient_id = Column(Integer, ForeignKey("patients.patient_id"), nullable=False)
-    image_path = Column(String(255))
+    image_path = Column(String(255))  # Legacy: file path or URL
+    image_blob = Column(LargeBinary)  # New: MySQL BLOB storage
+    image_filename = Column(String(255))  # Original filename
+    image_content_type = Column(String(100))  # MIME type (image/jpeg, image/png)
+    image_size = Column(Integer)  # File size in bytes
     prediction = Column(String(100))
     created_at = Column(DateTime, default=datetime.utcnow)
 
     patient = relationship("Patient", back_populates="lesions")
 
-class Transaction(Base):
-    __tablename__ = "transactions"
-    transaction_id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
-    amount = Column(Float, nullable=False)
-    status = Column(String(50), default="pending")
-    category = Column(String(30), default="general")
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-
-class TransactionMeta(Base):
-    __tablename__ = "transaction_meta"
-    id = Column(Integer, primary_key=True, index=True)
-    transaction_id = Column(Integer, ForeignKey("transactions.transaction_id"), nullable=False)
-    method = Column(String(30))  # e.g., UPI, Card, Cash, Bank
-    reference = Column(String(100))
-    note = Column(String(255))
-    refund_of = Column(Integer, ForeignKey("transactions.transaction_id"), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    transaction = relationship("Transaction", foreign_keys=[transaction_id])
+# Transactions removed from the system; related models deleted
 
 
 class ChatRoom(Base):
@@ -286,3 +271,24 @@ class NewsletterSubscriber(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String(150), nullable=False, unique=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class Review(Base):
+    __tablename__ = "reviews"
+    review_id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.patient_id"), nullable=False)
+    doctor_id = Column(Integer, ForeignKey("doctors.doctor_id"), nullable=False)
+    appointment_id = Column(Integer, ForeignKey("appointments.appointment_id"), nullable=False)
+    rating = Column(Integer, nullable=False)  # 1-5 scale
+    review_text = Column(Text, nullable=True)
+    status = Column(String(20), default="PENDING")  # PENDING | APPROVED | REJECTED
+    admin_comment = Column(String(500), nullable=True)  # Admin's comment on approval/rejection
+    reviewed_by = Column(Integer, ForeignKey("users.user_id"), nullable=True)  # Admin who reviewed
+    created_at = Column(DateTime, default=datetime.utcnow)
+    reviewed_at = Column(DateTime, nullable=True)
+    
+    # Relationships
+    patient = relationship("Patient")
+    doctor = relationship("Doctor")
+    appointment = relationship("Appointment")
+    admin_reviewer = relationship("User", foreign_keys=[reviewed_by])

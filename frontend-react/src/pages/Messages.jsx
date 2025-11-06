@@ -31,6 +31,7 @@ export default function Messages() {
   const [availableUsers, setAvailableUsers] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [isLoadingUsers, setIsLoadingUsers] = useState(false)
+  const [connectionStatus, setConnectionStatus] = useState('disconnected') // 'connecting', 'connected', 'disconnected', 'error'
 
   const wsRef = useRef(null)
   const messagesEndRef = useRef(null)
@@ -41,15 +42,51 @@ export default function Messages() {
   const currentUserId = parseInt(localStorage.getItem('user_id') || '0')
   const currentUsername = localStorage.getItem('username') || 'You'
 
+  const resolveFileUrl = useCallback((url) => {
+    if (!url) return url
+    try {
+      return url.startsWith('http') ? url : `${api.base}${url}`
+    } catch (err) {
+      console.error('Failed to resolve file url', err)
+      return url
+    }
+  }, [])
+
   // Load rooms on component mount
   useEffect(() => {
     loadRooms()
+    
+    // Set up periodic refresh to ensure messages stay in sync
+    const refreshInterval = setInterval(() => {
+      if (activeRoom) {
+        console.log('🔄 Periodic refresh of messages')
+        loadMessages(activeRoom.room_id, 1)
+      }
+    }, 30000) // Refresh every 30 seconds
+    
     return () => {
       if (wsRef.current) {
         wsRef.current.close()
       }
+      clearInterval(refreshInterval)
     }
-  }, [])
+  }, [activeRoom])
+
+  // Handle direct room navigation via URL params
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search)
+    const roomId = urlParams.get('room')
+    if (roomId && rooms.length > 0) {
+      const targetRoom = rooms.find(room => room.room_id.toString() === roomId)
+      if (targetRoom) {
+        setActiveRoom(targetRoom)
+        loadMessages(targetRoom.room_id)
+        connectWebSocket(targetRoom.room_id)
+        // Clear URL parameter after navigating
+        window.history.replaceState({}, document.title, window.location.pathname)
+      }
+    }
+  }, [rooms])
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -89,10 +126,17 @@ export default function Messages() {
   const loadRooms = async () => {
     try {
       setIsLoading(true)
+      console.log('🏠 Loading rooms...')
+      console.log('🔑 Current user ID:', currentUserId)
+      console.log('🔑 Access token exists:', !!localStorage.getItem('access_token'))
       const roomData = await api.listRooms()
-      setRooms(roomData)
+      console.log('🏠 Loaded rooms:', roomData)
+      setRooms(roomData || [])
+      setError('') // Clear any previous errors
     } catch (err) {
+      console.error('❌ Failed to load rooms:', err)
       setError(err.message || 'Failed to load rooms')
+      setRooms([]) // Set to empty array on error
     } finally {
       setIsLoading(false)
     }
@@ -105,7 +149,7 @@ export default function Messages() {
       
       if (currentRole === 'PATIENT') {
         // Patients can message doctors
-        const doctors = await api.listDoctors()
+        const doctors = await api.listDoctors('', { include_hidden: true })
         setAvailableUsers(doctors.map(doc => ({
           ...doc,
           type: 'doctor',
@@ -171,6 +215,7 @@ export default function Messages() {
   const openRoom = async (room) => {
     if (activeRoom?.room_id === room.room_id) return
 
+    console.log('🏠 Opening room:', room)
     setActiveRoom(room)
     setMessages([])
     setPage(1)
@@ -181,14 +226,18 @@ export default function Messages() {
       await loadMessages(room.room_id, 1)
       connectWebSocket(room.room_id)
     } catch (err) {
+      console.error('❌ Failed to open room:', err)
       setError(err.message || 'Failed to load messages')
     }
   }
 
   const loadMessages = async (roomId, pageNum = 1, append = false) => {
     try {
+      console.log('🔍 Loading messages for room:', roomId, 'page:', pageNum)
       const response = await api.listMessages(roomId, pageNum, 50)
+      console.log('📧 Raw API response:', response)
       const newMessages = response.messages || []
+      console.log('📧 Parsed messages:', newMessages)
       
       if (append) {
         setMessages(prev => [...newMessages, ...prev])
@@ -196,10 +245,16 @@ export default function Messages() {
         setMessages(newMessages)
       }
       
+      console.log('📧 Messages state updated, count:', newMessages.length)
+      console.log('📧 Current messages state:', messages)
       setHasMoreMessages(newMessages.length === 50)
       setPage(pageNum)
+      
+      // Clear any previous errors
+      setError('')
     } catch (err) {
-      console.error('Failed to load messages:', err)
+      console.error('❌ Failed to load messages:', err)
+      setError(`Failed to load messages: ${err.message}`)
     }
   }
 
@@ -214,6 +269,7 @@ export default function Messages() {
       wsRef.current.close()
     }
 
+    setConnectionStatus('connecting')
     const token = localStorage.getItem('access_token')
     const wsUrl = `${api.base.replace('http', 'ws')}/chat/ws?room_id=${roomId}&token=${encodeURIComponent(token || '')}`
     
@@ -221,6 +277,7 @@ export default function Messages() {
     
     ws.onopen = () => {
       console.log('WebSocket connected')
+      setConnectionStatus('connected')
       setError('')
     }
 
@@ -235,9 +292,11 @@ export default function Messages() {
 
     ws.onclose = (event) => {
       console.log('WebSocket disconnected:', event.code, event.reason)
+      setConnectionStatus('disconnected')
       // Attempt to reconnect after a delay
       setTimeout(() => {
         if (activeRoom) {
+          setConnectionStatus('connecting')
           connectWebSocket(activeRoom.room_id)
         }
       }, 3000)
@@ -245,6 +304,7 @@ export default function Messages() {
 
     ws.onerror = (error) => {
       console.error('WebSocket error:', error)
+      setConnectionStatus('error')
       setError('Connection error. Retrying...')
     }
 
@@ -304,12 +364,24 @@ export default function Messages() {
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         wsRef.current.send(JSON.stringify(messageData))
       } else {
-        await api.postMessage(activeRoom.room_id, messageData)
+        // Use REST API and immediately add message to local state
+        console.log('🚀 Sending message via REST API:', messageData)
+        const newMessage = await api.postMessage(activeRoom.room_id, messageData)
+        console.log('✅ Message sent, response:', newMessage)
+        
+        // Immediately add the message to local state for instant display
+        setMessages(prev => [...prev, newMessage])
+        
+        // Also reload messages to ensure consistency
+        setTimeout(() => {
+          loadMessages(activeRoom.room_id, 1)
+        }, 500)
       }
       
       setMessageText('')
       setReplyToMessage(null)
     } catch (err) {
+      console.error('❌ Failed to send message:', err)
       setError(err.message || 'Failed to send message')
     }
   }
@@ -354,7 +426,14 @@ export default function Messages() {
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         wsRef.current.send(JSON.stringify(messageData))
       } else {
-        await api.postMessage(activeRoom.room_id, messageData)
+        // Use REST API and immediately add message to local state
+        const newMessage = await api.postMessage(activeRoom.room_id, messageData)
+        setMessages(prev => [...prev, newMessage])
+        
+        // Also reload messages to ensure consistency
+        setTimeout(() => {
+          loadMessages(activeRoom.room_id, 1)
+        }, 500)
       }
     } catch (err) {
       setError(err.message || 'Failed to upload file')
@@ -365,6 +444,11 @@ export default function Messages() {
     try {
       await api.addReaction(messageId, emoji)
       setShowEmojiPicker(null)
+      
+      // Reload messages to show the new reaction
+      if (activeRoom) {
+        loadMessages(activeRoom.room_id, 1)
+      }
     } catch (err) {
       setError(err.message || 'Failed to add reaction')
     }
@@ -374,6 +458,13 @@ export default function Messages() {
     try {
       await api.updateMessage(messageId, { content: newContent })
       setEditingMessage(null)
+      
+      // Immediately update the message in local state
+      setMessages(prev => prev.map(msg => 
+        msg.message_id === messageId 
+          ? { ...msg, content: newContent, is_edited: true }
+          : msg
+      ))
     } catch (err) {
       setError(err.message || 'Failed to edit message')
     }
@@ -382,23 +473,28 @@ export default function Messages() {
   const deleteMessage = async (messageId) => {
     try {
       await api.updateMessage(messageId, { is_deleted: true })
+      
+      // Immediately update the message in local state
+      setMessages(prev => prev.map(msg => 
+        msg.message_id === messageId 
+          ? { ...msg, is_deleted: true, content: 'This message was deleted' }
+          : msg
+      ))
     } catch (err) {
       setError(err.message || 'Failed to delete message')
     }
   }
 
   const formatTime = (dateString) => {
-    const date = new Date(dateString)
-    const now = new Date()
-    const diffMs = now - date
-    const diffMins = Math.floor(diffMs / (1000 * 60))
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-
-    if (diffMins < 1) return 'Just now'
-    if (diffMins < 60) return `${diffMins}m ago`
-    if (diffHours < 24) return `${diffHours}h ago`
-    if (diffDays < 7) return `${diffDays}d ago`
+    // Handle UTC timestamps from backend properly
+    let date = new Date(dateString)
+    
+    // If the dateString doesn't include timezone info, assume it's UTC
+    if (dateString && !dateString.includes('Z') && !dateString.includes('+') && !dateString.includes('-', 10)) {
+      date = new Date(dateString + 'Z') // Add 'Z' to indicate UTC
+    }
+    
+    // Just return the date, no relative time calculations
     return date.toLocaleDateString()
   }
 
@@ -542,6 +638,20 @@ export default function Messages() {
                     )}
                   </div>
                 </div>
+                <div className="flex items-center space-x-2">
+                  <div className={`flex items-center space-x-1 text-xs ${
+                    connectionStatus === 'connected' ? 'text-green-600' : 
+                    connectionStatus === 'connecting' ? 'text-yellow-600' : 
+                    'text-red-600'
+                  }`}>
+                    <div className={`w-2 h-2 rounded-full ${
+                      connectionStatus === 'connected' ? 'bg-green-500' : 
+                      connectionStatus === 'connecting' ? 'bg-yellow-500 animate-pulse' : 
+                      'bg-red-500'
+                    }`}></div>
+                    <span className="capitalize">{connectionStatus}</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -567,6 +677,7 @@ export default function Messages() {
                 </div>
               )}
 
+              {console.log('🎨 Rendering messages:', messages.length, 'messages for currentUserId:', currentUserId)}
               {messages.map((message, index) => {
                 const isOwnMessage = message.sender_user_id === currentUserId
                 const showSender = index === 0 || messages[index - 1].sender_user_id !== message.sender_user_id
@@ -601,7 +712,7 @@ export default function Messages() {
 
                         {message.message_type === 'image' && message.file_url && (
                           <img
-                            src={message.file_url}
+                            src={resolveFileUrl(message.file_url)}
                             alt={message.file_name}
                             className="max-w-full h-auto rounded mb-2"
                           />
@@ -621,7 +732,7 @@ export default function Messages() {
                               )}
                             </div>
                             <a
-                              href={message.file_url}
+                              href={resolveFileUrl(message.file_url)}
                               download={message.file_name}
                               className="text-blue-500 hover:text-blue-600"
                             >

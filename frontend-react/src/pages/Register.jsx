@@ -40,28 +40,58 @@ export default function Register() {
           <div className="mx-auto h-10 w-10 rounded-md bg-gradient-to-tr from-primary to-accent" />
         </div>
         <h1 className="text-2xl font-semibold text-center">Create account</h1>
-        <form onSubmit={onSubmit} className="card stack mt-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input placeholder="First name" value={form.first_name} onChange={e=>set('first_name', e.target.value)} required />
-            <input placeholder="Last name" value={form.last_name} onChange={e=>set('last_name', e.target.value)} required />
+        <form onSubmit={onSubmit} className="card stack mt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+              <input placeholder="Enter your first name" value={form.first_name} onChange={e=>set('first_name', e.target.value)} required />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+              <input placeholder="Enter your last name" value={form.last_name} onChange={e=>set('last_name', e.target.value)} required />
+            </div>
           </div>
-          <input type="email" placeholder="Email" value={form.email} onChange={e=>set('email', e.target.value)} required />
           <div>
-            <input type="password" placeholder="Password" value={form.password} onChange={e=>set('password', e.target.value)} required />
-            <div className="mt-1 text-xs muted">Strength: {["Weak","Fair","Good","Strong"][Math.max(0,pwdScore-1)] || 'Weak'}</div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+            <input type="email" placeholder="your.email@example.com" value={form.email} onChange={e=>set('email', e.target.value)} required />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input type="number" placeholder="Age" value={form.age} onChange={e=>set('age', e.target.value)} required />
-            <select value={form.gender} onChange={e=>set('gender', e.target.value)} required>
-              <option value="">Gender</option>
-              <option>Female</option>
-              <option>Male</option>
-              <option>Other</option>
-              <option>Prefer not to say</option>
-            </select>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+            <input type="password" placeholder="Create a secure password" value={form.password} onChange={e=>set('password', e.target.value)} required />
+            <div className="mt-1 flex items-center gap-2">
+              <div className="flex-1 bg-gray-200 rounded-full h-2">
+                <div 
+                  className={`h-full rounded-full transition-all ${
+                    pwdScore === 1 ? 'w-1/4 bg-red-400' :
+                    pwdScore === 2 ? 'w-2/4 bg-yellow-400' :
+                    pwdScore === 3 ? 'w-3/4 bg-blue-400' :
+                    pwdScore === 4 ? 'w-full bg-green-400' : 'w-0'
+                  }`}
+                />
+              </div>
+              <span className="text-xs text-gray-600">
+                {["Weak","Fair","Good","Strong"][Math.max(0,pwdScore-1)] || 'Weak'}
+              </span>
+            </div>
           </div>
-          <button className="btn-primary" type="submit" disabled={loading}>{loading?'Creating…':'Create account'}</button>
-          {msg && <div className="text-success text-sm">{msg}</div>}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Age</label>
+              <input type="number" placeholder="25" min="18" max="120" value={form.age} onChange={e=>set('age', e.target.value)} required />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+              <select value={form.gender} onChange={e=>set('gender', e.target.value)} required>
+                <option value="">Select gender</option>
+                <option>Female</option>
+                <option>Male</option>
+                <option>Other</option>
+                <option>Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+          <button className="btn-primary mt-2" type="submit" disabled={loading}>{loading?'Creating Account…':'Create Account'}</button>
+          {msg && <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm mt-2">{msg}</div>}
         </form>
         <p className="text-center text-textMuted mt-3">Have an account? <Link className="text-primary" to="/login">Login</Link></p>
       </div>

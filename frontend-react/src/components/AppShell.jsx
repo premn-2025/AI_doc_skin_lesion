@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { ToastProvider } from './Toast.jsx'
 import { useEffect, useState } from 'react'
+import { api } from '../services/api.js'
 
 export default function AppShell({ children }){
   const loc = useLocation()
@@ -28,7 +29,6 @@ export default function AppShell({ children }){
               role==='ADMIN' ? (
                 <>
                   <Nav to="/admin" label="Admin" active={loc.pathname==='/admin'} />
-                  <Nav to="/admin/transactions" label="Transactions" active={loc.pathname==='/admin/transactions'} />
                 </>
               ) : (
                 <>
@@ -36,7 +36,7 @@ export default function AppShell({ children }){
                   <Nav to="/lesions" label="Lesion Classification" active={loc.pathname==='/lesions'} />
                   <Nav to="/chat" label="AI Chat" active={loc.pathname==='/chat'} />
                   <Nav to="/appointments" label="Appointments" active={loc.pathname==='/appointments'} />
-                  <Nav to="/transactions" label="Transactions" active={loc.pathname==='/transactions'} />
+                  
                   <Nav to="/messages" label="Messages" active={loc.pathname==='/messages'} />
                 </>
               )
@@ -73,7 +73,7 @@ export default function AppShell({ children }){
               {role==='ADMIN' ? (
                 <>
                   <Link to="/admin" className="text-primaryBlue">Admin</Link>
-                  <Link to="/transactions" className="text-primaryBlue">Transactions</Link>
+                  
                 </>
               ) : (
                 <>
@@ -81,7 +81,7 @@ export default function AppShell({ children }){
                   <Link to="/lesions" className="text-primaryBlue">Lesion Classification</Link>
                   <Link to="/chat" className="text-primaryBlue">AI Chat</Link>
                   <Link to="/appointments" className="text-primaryBlue">Appointments</Link>
-                  <Link to="/transactions" className="text-primaryBlue">Transactions</Link>
+                  
                   <Link to="/messages" className="text-primaryBlue">Messages</Link>
                   <Link to="/contact" className="text-primaryBlue">Contact</Link>
                 </>
@@ -111,20 +111,63 @@ function Nav({ to, label, active }){
 
 function NewsletterForm(){
   const [email, setEmail] = useState('')
-  const [ok, setOk] = useState('')
+  const [mode, setMode] = useState('subscribe')
+  const [consent, setConsent] = useState(false)
+  const [message, setMessage] = useState('')
+
   async function submit(e){
-    e.preventDefault(); setOk('')
+    e.preventDefault()
+    setMessage('')
     try{
-      await fetch((import.meta.env.VITE_API_BASE_URL||'http://127.0.0.1:8000')+`/support/newsletter/subscribe`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email }) })
-      setOk('Subscribed!')
+      if (mode === 'subscribe'){
+        await api.subscribeNewsletter({ email, consent })
+        setMessage('Check your inbox for confirmation. You can opt out anytime.')
+      }else{
+        await api.unsubscribeNewsletter(email)
+        setMessage('You will no longer receive updates from us.')
+      }
       setEmail('')
-    }catch{ setOk('Failed to subscribe') }
+      setConsent(false)
+    }catch(err){
+      const detail = err instanceof Error ? err.message : 'Unable to process request'
+      setMessage(detail)
+    }
   }
+
   return (
-    <form onSubmit={submit} className="flex gap-2">
-      <input className="flex-1" type="email" placeholder="Your email" value={email} onChange={e=>setEmail(e.target.value)} required />
-      <button className="btn-primary btn-sm" type="submit">Join</button>
-      {ok && <div className="text-xs">{ok}</div>}
+    <form onSubmit={submit} className="space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <input
+          className="min-w-[220px] sm:flex-1"
+          type="email"
+          placeholder="you@domain.com"
+          value={email}
+          onChange={e=>setEmail(e.target.value)}
+          required
+        />
+        <select
+          value={mode}
+          onChange={e=>setMode(e.target.value)}
+          className="sm:w-40"
+        >
+          <option value="subscribe">Subscribe</option>
+          <option value="unsubscribe">Unsubscribe</option>
+        </select>
+        <button className="btn-primary btn-sm" type="submit">Submit</button>
+      </div>
+      {mode === 'subscribe' && (
+        <label className="flex items-start gap-2 text-xs leading-snug">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={e=>setConsent(e.target.checked)}
+            required
+            className="mt-0.5"
+          />
+          <span>I agree to receive educational updates and can opt out at any time.</span>
+        </label>
+      )}
+      {message && <div className="text-xs muted">{message}</div>}
     </form>
   )
 }

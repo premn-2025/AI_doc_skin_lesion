@@ -2,7 +2,30 @@
 
 A comprehensive AI-powered healthcare platform for skin lesion analysis and patient-doctor communication, built with FastAPI, React, and advanced machine learning models.
 
-## 🚀 Features
+## � **For Collaborators & New Developers**
+
+**If you just cloned this repository, the AI and LLM functionality won't work out of the box!** This is because critical files are excluded from version control for security and size reasons.
+
+### 👥 **Adding Collaborators** (For Repository Owners)
+- **Quick Guide**: [`QUICK_ADD_COLLABORATOR.md`](./QUICK_ADD_COLLABORATOR.md) - Fast steps to add new collaborators
+- **Full Documentation**: [`COLLABORATORS.md`](./COLLABORATORS.md) - Complete collaboration guidelines
+
+### 🔧 **Quick Setup** (For New Collaborators)
+1. **Windows**: Run `setup.bat`
+2. **Mac/Linux**: Run `chmod +x setup.sh && ./setup.sh`
+3. **Manual**: Follow the detailed guide in [`SETUP_FOR_COLLABORATORS.md`](./SETUP_FOR_COLLABORATORS.md)
+
+### 📋 **What You Need**
+- API keys (Gemini AI, etc.) - See setup guide
+- Model weights (contact project owner or train your own)
+- MySQL database setup
+- Environment variables configuration
+
+**⚠️ Without these, the AI analysis and LLM chat features will not function.**
+
+---
+
+## �🚀 Features
 
 ### 🔬 AI-Powered Skin Analysis
 - **Deep Learning Model**: ResNet18-based skin lesion classification
@@ -266,11 +289,22 @@ The machine learning models were trained on the following medical datasets:
 
 ## 🤝 Contributing
 
+We welcome contributions from the community! Here's how you can help:
+
+### For Repository Collaborators
+If you're a collaborator with direct repository access, see [COLLABORATORS.md](./COLLABORATORS.md) for:
+- How to add new collaborators to the project
+- Collaboration guidelines and workflows
+- Areas where contributions are needed
+
+### For External Contributors
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
 3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
+
+Please read our [Contributing Guidelines](./COLLABORATORS.md) before submitting your PR.
 
 ## 📄 License
 
@@ -326,3 +360,39 @@ On our implementation of GAN the outputs were not well featurized, so those imag
 5. **Repeat:** This process is repeated until the desired class balance is achieved.
 
 Find our implementation of smote down [here](https://github.com/gshyamv/Skin-Lesion-Classification/tree/main/SMOTE)
+
+// ...existing code...
+### 3. Database Setup
+```bash
+# Create MySQL database
+mysql -u root -p
+CREATE DATABASE ai_doc;
+```
+Database:
+
+mysql -h 127.0.0.1 -P 3306 -u root -p
+
+SHOW DATABASES;
+USE ai_doc;
+SHOW TABLES;
+DESCRIBE users;
+SHOW CREATE TABLE users\G
+SELECT * FROM users LIMIT 10;
+```
+
+Optional: list all tables with approximate row counts
+```powershell
+mysql -h 127.0.0.1 -P 3306 -u root -p -D ai_doc -e "SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema='ai_doc' ORDER BY table_name;"
+```
+// ...existing code...
+
+Backend:
+cd "D:\AI_doc_skin_lesion\AI_doc_skin_lesion"; $env:PYTHONPATH = (Get-Location).Path; cd backend; uvicorn main:app --reload --host 0.0.0.0 --port 8000
+or 
+uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+
+Frontend:
+cd 'D:\AI_doc_skin_lesion\AI_doc_skin_lesion\frontend-react'; npm install; npm run dev
+
+.venv:
+ & D:/AI_doc_skin_lesion/AI_doc_skin_lesion/.venv/Scripts/Activate.ps1

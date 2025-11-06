@@ -21,7 +21,7 @@ param vnetId string
 param privateSubnetId string
 
 // ========== VARIABLES ==========
-var keyVaultName = 'kv-${workloadName}-${take(resourceToken, 15)}'
+var keyVaultName = 'kv-${workloadName}-${take(resourceToken, 8)}'
 var userAssignedIdentityName = 'id-${workloadName}-${environmentName}-${resourceToken}'
 var privateEndpointName = 'pe-kv-${workloadName}-${environmentName}-${resourceToken}'
 var privateDnsZoneName = 'privatelink.vaultcore.azure.net'

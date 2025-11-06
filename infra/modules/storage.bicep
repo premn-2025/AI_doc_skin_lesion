@@ -21,7 +21,7 @@ param vnetId string
 param privateSubnetId string
 
 // ========== VARIABLES ==========
-var storageAccountName = 'st${workloadName}${take(resourceToken, 10)}'
+var storageAccountName = 'sta${workloadName}${take(resourceToken, 10)}'
 var privateEndpointBlobName = 'pe-blob-${workloadName}-${environmentName}-${resourceToken}'
 var privateEndpointFileName = 'pe-file-${workloadName}-${environmentName}-${resourceToken}'
 var privateDnsZoneBlobName = 'privatelink.blob.${environment().suffixes.storage}'
@@ -45,7 +45,7 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   properties: {
     accessTier: 'Hot'
     allowBlobPublicAccess: false
-    allowSharedKeyAccess: true
+    allowSharedKeyAccess: false
     allowCrossTenantReplication: false
     minimumTlsVersion: 'TLS1_2'
     supportsHttpsTrafficOnly: true

@@ -205,6 +205,11 @@ def list_rooms(db: Session = Depends(get_db), user: models.User = Depends(get_cu
     """List all chat rooms for the current user"""
     role, patient, doctor = _get_user_role_and_ids(db, user)
     
+    # Debug logging
+    print(f"DEBUG: User {user.username} (ID: {user.user_id}, Role: {user.role}) requesting rooms")
+    print(f"DEBUG: Patient ID: {patient.patient_id if patient else None}")
+    print(f"DEBUG: Doctor ID: {doctor.doctor_id if doctor else None}")
+    
     query = db.query(models.ChatRoom).filter(models.ChatRoom.is_active == True)
     
     if role == "ADMIN":
@@ -216,6 +221,10 @@ def list_rooms(db: Session = Depends(get_db), user: models.User = Depends(get_cu
     else:
         return []
     
+    print(f"DEBUG: Found {len(rooms)} rooms for user")
+    for room in rooms:
+        print(f"  Room {room.room_id}: Patient {room.patient_id} <-> Doctor {room.doctor_id}")
+    
     # Populate additional data for each room
     result = []
     for room in rooms:
@@ -223,7 +232,7 @@ def list_rooms(db: Session = Depends(get_db), user: models.User = Depends(get_cu
         result.append(room_data)
     
     # Sort by last message time
-    result.sort(key=lambda x: x["last_message_at"], reverse=True)
+    result.sort(key=lambda x: x["last_message_at"] or "1900-01-01", reverse=True)
     return result
 
 
@@ -299,22 +308,24 @@ def list_messages(
     
     db.commit()
     
-    # Get messages with pagination
+    # Get messages with pagination - order by created_at ASC to show oldest first
     offset = (page - 1) * limit
     messages = db.query(models.Message).filter(
         models.Message.room_id == room_id,
         models.Message.is_deleted == False
-    ).order_by(desc(models.Message.created_at)).offset(offset).limit(limit).all()
-    
-    # Reverse to show oldest first
-    messages.reverse()
-    
+    ).order_by(models.Message.created_at.asc()).offset(offset).limit(limit).all()
+
+    # Debug logging
+    print(f"DEBUG: Found {len(messages)} messages for room {room_id}")
+    for msg in messages:
+        print(f"  Message {msg.message_id}: {msg.content[:30]}... (Type: {msg.message_type})")
+
     # Populate message data
     result = []
     for message in messages:
         message_data = _populate_message_data(message, db)
         result.append(message_data)
-    
+
     return {
         "messages": result,
         "page": page,
@@ -397,8 +408,8 @@ async def post_message(
             if pat_user:
                 participants.append(pat_user.user_id)
         
-        for participant_id in participants:
-            NotificationHub.send_many([participant_id], 'new_message', {
+        if participants:
+            await NotificationHub.send_many(participants, 'new_message', {
                 'room_id': room_id,
                 'message_id': message.message_id,
                 'sender': user.username,

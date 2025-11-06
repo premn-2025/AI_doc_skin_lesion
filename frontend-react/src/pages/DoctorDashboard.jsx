@@ -4,8 +4,8 @@ import { api } from '../services/api.js'
 export default function DoctorDashboard(){
   const name = localStorage.getItem('username') || 'Doctor'
   const [appts, setAppts] = useState([])
-  const [summary, setSummary] = useState({ pending:0, completed:0, failed:0, refunded:0, count:0 })
-  useEffect(()=>{(async()=>{ try{ setAppts(await api.listAppointments()); setSummary(await api.transactionsSummary()) }catch{} })()},[])
+  // Transactions removed: drop summary fetching
+  useEffect(()=>{(async()=>{ try{ setAppts(await api.listAppointments()) }catch{} })()},[])
 
   const today = new Date()
   const todayApps = useMemo(()=> (appts||[]).filter(a=>{ const d=new Date(a.appointment_date); return d.toDateString()===today.toDateString() }).sort((a,b)=> a.appointment_date.localeCompare(b.appointment_date)),[appts])
@@ -26,7 +26,7 @@ export default function DoctorDashboard(){
         <KPICard title="Upcoming" value={upcoming} desc="appointments" />
         <KPICard title="Active Patients" value={activePatients} desc="this month" />
         <KPICard title="Completed Today" value={completedToday} desc="consultations" />
-        <KPICard title="Revenue (week)" value={`₹ ${(summary.completed||0).toFixed(2)}`} desc="from payments" />
+        
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -35,7 +35,7 @@ export default function DoctorDashboard(){
           <div className="space-y-2">
             {todayApps.map(a=> (
               <div key={a.appointment_id} className="flex items-center justify-between">
-                <div className="text-sm">{new Date(a.appointment_date).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} · PID {a.patient_id} · {a.reason||'Consultation'}</div>
+                <div className="text-sm">PID {a.patient_id} · {a.reason||'Consultation'}</div>
                 <a className="text-primaryBlue" href="/appointments">Open</a>
               </div>
             ))}
@@ -55,7 +55,7 @@ export default function DoctorDashboard(){
         <Card title="Appointments" desc="Review and manage visits." href="/doctor/appointments" />
         <Card title="Availability" desc="Set weekly schedule." href="/doctor/availability" />
         <Card title="Patients" desc="Assigned patient list." href="/doctor/patients" />
-        <Card title="Transactions" desc="Your earnings & payouts." href="/doctor/transactions" />
+        
         <Card title="Profile" desc="Manage your profile." href="/doctor/profile" />
         <Card title="Settings" desc="Preferences and security." href="/doctor/settings" />
       </div>

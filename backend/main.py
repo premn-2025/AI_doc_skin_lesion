@@ -16,7 +16,6 @@ from backend.database import engine, SessionLocal, run_simple_migrations
 from backend.routes.patients import router as patients_router
 from backend.routes.appointments import router as appointments_router
 from backend.routes.lesions import router as lesions_router
-from backend.routes.transactions import router as transactions_router
 from backend.routes.llm import router as llm_router
 from backend.auth import router as auth_router
 from backend.routes.doctors import router as doctors_router
@@ -25,6 +24,9 @@ from backend.routes.chat import router as chat_router
 from backend.routes.ai_chat import router as ai_chat_router
 from backend.routes.support import router as support_router
 from backend.routes.notifications import router as notifications_router
+from backend.routes.reviews import router as reviews_router
+from backend.routes.images import router as images_router
+from backend.routes.blob_storage import router as blob_storage_router
 
 # Create tables and run lightweight migrations for dev
 models.Base.metadata.create_all(bind=engine)
@@ -130,7 +132,6 @@ finally:
 app.include_router(patients_router, prefix="/patients", tags=["patients"])
 app.include_router(appointments_router, prefix="/appointments", tags=["appointments"])
 app.include_router(lesions_router, prefix="/lesions", tags=["lesions"])
-app.include_router(transactions_router, prefix="/transactions", tags=["transactions"])
 app.include_router(llm_router, prefix="/llm", tags=["llm"])
 app.include_router(auth_router)
 app.include_router(doctors_router, prefix="/doctors", tags=["doctors"])
@@ -139,6 +140,19 @@ app.include_router(chat_router, prefix="/chat", tags=["chat"])
 app.include_router(ai_chat_router, prefix="/ai_chat", tags=["ai_chat"])
 app.include_router(support_router, tags=["support"])
 app.include_router(notifications_router, tags=["notifications"])
+app.include_router(reviews_router, prefix="/reviews", tags=["reviews"])
+app.include_router(images_router, prefix="/images", tags=["images"])
+app.include_router(blob_storage_router, prefix="/blob", tags=["blob_storage"])
+
+# Serve uploaded files
+try:
+    BASE_DIR = pathlib.Path(__file__).resolve().parent.parent
+    UPLOADS_DIR = BASE_DIR / "uploads"
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)  # Ensure directory exists
+    app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+except Exception as e:
+    print(f"Failed to mount uploads directory: {e}")
+    pass
 
 # Serve built frontend if present (single-port mode)
 try:

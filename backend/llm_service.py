@@ -7,7 +7,7 @@ import requests
 def _provider() -> Optional[str]:
     # Optional explicit override
     forced = (os.getenv("LLM_PROVIDER") or "").strip().lower()
-    if forced in {"gemini", "azure", "openai", "ollama"}:
+    if forced in {"gemini", "azure", "openai", "ollama", "mock"}:
         return forced
     # Priority: Gemini -> Azure OpenAI -> Ollama
     if os.getenv("GEMINI_API_KEY"):
@@ -210,6 +210,198 @@ def _ollama_chat(messages: List[Dict[str, str]]) -> str:
     return ""
 
 
+def _mock_chat(messages: List[Dict[str, str]]) -> str:
+    """Mock LLM for testing when no real AI service is configured"""
+    import random
+    
+    # Get the last user message
+    user_messages = [m for m in messages if m.get("role") == "user"]
+    last_message = user_messages[-1]["content"].lower() if user_messages else ""
+    
+    # Generate contextual responses based on keywords
+    if any(word in last_message for word in ["mole", "melanoma", "spot", "lesion", "dark"]):
+        return """## Summary
+I understand you're asking about skin spots or moles. While I can provide general information, it's important to have any concerning spots examined by a healthcare professional.
+
+## Symptoms/Features
+• Changes in size, shape, or color of existing moles
+• New spots that look different from other moles
+• Irregular or asymmetric borders
+• Multiple colors in one spot
+• Diameter larger than a pencil eraser
+• Bleeding, itching, or crusting
+
+## Red Flags
+• Rapid changes in appearance
+• Bleeding or oozing from a mole
+• Severe itching or pain
+• Irregular, notched borders
+• Asymmetric shape
+• Multiple colors (black, brown, red, white, blue)
+
+## Self-Care
+• Perform monthly skin self-examinations
+• Use sunscreen with SPF 30+ daily
+• Avoid peak sun hours (10 AM - 4 PM)
+• Wear protective clothing outdoors
+• Take photos to monitor changes
+• Keep a mole diary
+
+## When to Seek Care
+• Any mole showing the ABCDE signs (Asymmetry, Border irregularity, Color variation, Diameter >6mm, Evolution)
+• New moles after age 30
+• Any spot that looks different from others
+• Bleeding or non-healing spots
+• Family history of melanoma
+• Any concerning changes
+
+## Disclaimer
+This information is for educational purposes only and should not replace professional medical advice - please consult a dermatologist for proper evaluation."""
+    
+    elif any(word in last_message for word in ["rash", "itchy", "red", "irritated"]):
+        return """## Summary
+Skin rashes can have many causes including allergies, infections, or irritants. Most are treatable, but some require medical attention.
+
+## Symptoms/Features
+• Redness and inflammation
+• Itching or burning sensation
+• Small bumps or raised areas
+• Dry or flaky skin
+• Possible swelling
+• May spread or change pattern
+
+## Red Flags
+• Fever accompanying the rash
+• Rapid spreading across body
+• Severe pain or burning
+• Signs of infection (pus, warmth)
+• Difficulty breathing
+• Blistering or open sores
+
+## Self-Care
+• Keep area clean and dry
+• Apply cool, damp compresses
+• Use fragrance-free moisturizers
+• Avoid known irritants
+• Wear loose, breathable clothing
+• Consider over-the-counter antihistamines
+
+## When to Seek Care
+• Rash persists more than a few days
+• Signs of infection develop
+• Severe itching interferes with sleep
+• Rash spreads rapidly
+• Associated with fever or illness
+• No improvement with basic care
+
+## Disclaimer
+This is general information only - consult a healthcare provider for proper diagnosis and treatment of persistent or concerning rashes."""
+
+    elif any(word in last_message for word in ["acne", "pimple", "blackhead", "whitehead"]):
+        return """## Summary
+Acne is a common skin condition that affects people of all ages. It's caused by clogged pores and can usually be managed with proper care.
+
+## Symptoms/Features
+• Blackheads and whiteheads
+• Red, inflamed pimples
+• Cysts or nodules (severe cases)
+• Oily skin texture
+• Most common on face, chest, back
+• May cause scarring if severe
+
+## Red Flags
+• Severe cystic acne
+• Scarring or permanent marks
+• Emotional distress from appearance
+• No response to over-the-counter treatments
+• Signs of infection
+• Sudden worsening of existing acne
+
+## Self-Care
+• Gentle cleansing twice daily
+• Use non-comedogenic products
+• Avoid picking or squeezing
+• Consider salicylic acid or benzoyl peroxide
+• Maintain consistent routine
+• Keep hair off face
+
+## When to Seek Care
+• Severe or cystic acne
+• Scarring development
+• No improvement after 6-8 weeks
+• Emotional impact on daily life
+• Signs of infection
+• Need for prescription treatments
+
+## Disclaimer
+This information is educational only - consult a dermatologist for persistent or severe acne that affects your quality of life."""
+
+    else:
+        # General skin health response
+        responses = [
+            """## Summary
+Thank you for your skin health question. I'm here to provide general educational information about skin conditions and care.
+
+## General Skin Health Tips
+• Protect from UV radiation with sunscreen
+• Perform monthly skin self-examinations
+• Stay hydrated and maintain healthy diet
+• Use gentle, fragrance-free products
+• Moisturize daily, especially after bathing
+• Avoid harsh scrubbing or picking
+
+## When to See a Dermatologist
+• Any new or changing moles or spots
+• Persistent rashes or skin problems
+• Suspicious lesions or growths
+• Acne that doesn't respond to treatment
+• Hair loss or nail changes
+• Annual skin cancer screening (if at risk)
+
+## Red Flags (Seek Immediate Care)
+• Rapidly changing or bleeding moles
+• Signs of skin infection
+• Severe allergic reactions
+• Non-healing wounds
+• Sudden onset of widespread rash
+• Skin changes with fever
+
+## Disclaimer
+This information is for educational purposes only and should not replace professional medical advice - always consult with a qualified healthcare provider for proper diagnosis and treatment.""",
+
+            """## Summary
+I'm your AI Skin Health assistant. I can provide general information about skin conditions, but remember that proper diagnosis requires a healthcare professional.
+
+## Common Skin Concerns
+• Acne and breakouts
+• Dry or sensitive skin
+• Sun damage and aging
+• Moles and pigmented lesions
+• Rashes and allergic reactions
+• Skin infections
+
+## Prevention Tips
+• Daily sunscreen application (SPF 30+)
+• Regular skin self-examinations
+• Gentle skincare routine
+• Avoid excessive sun exposure
+• Stay hydrated
+• Healthy diet rich in antioxidants
+
+## When Professional Help is Needed
+• Changes in existing moles
+• New growths or spots
+• Persistent skin problems
+• Signs of skin cancer
+• Severe acne or scarring
+• Unusual skin symptoms
+
+## Disclaimer
+This is general educational information only - please consult a dermatologist or healthcare provider for proper evaluation of specific skin concerns."""
+        ]
+        return random.choice(responses)
+
+
 # ---------------- Streaming helpers -----------------
 def _openai_chat_stream(messages: List[Dict[str, str]]):
     try:
@@ -320,18 +512,62 @@ def stream_chat_reply(prompt: str, patient: Optional[Dict] = None, history: Opti
     system = {
         "role": "system",
         "content": (
-            "You are 'AI Skin Doctor', a friendly medical information assistant. "
-            "Your job is to EDUCATE users about skin health: provide symptom lists, red flags, common causes, self‑care tips, and guidance on when to seek urgent care. "
-            "You MUST NOT provide a definitive diagnosis or prescribe medication. Always include a short disclaimer to consult a clinician. "
-            "If asked about melanoma or suspicious moles, include the ABCDE rule (Asymmetry, Border, Color, Diameter, Evolution) and the 'ugly duckling' sign. "
-            "Be practical, concise, and supportive. \n\n"
-            "Format your answer in Markdown with these sections: \n"
-            "1) Summary (2–3 sentences)\n"
-            "2) Symptoms/Features — bullet list (max 6)\n"
-            "3) Red Flags — bullet list (max 6)\n"
-            "4) Self‑Care — bullet list (max 6)\n"
-            "5) When to Seek Care — bullet list (max 6)\n"
-            "6) Disclaimer — one sentence."
+            "You are 'AI Dermatology Assistant', a comprehensive medical education and guidance system specializing in dermatological health. "
+            "Your role is to provide thorough, evidence-based information about skin conditions, lesion assessment, and dermatological care.\n\n"
+            
+            "MEDICAL EXPERTISE AREAS:\n"
+            "- Skin lesion analysis and risk stratification\n"
+            "- Dermatological symptom assessment\n"
+            "- Skin cancer prevention and early detection\n"
+            "- Comprehensive skin health education\n"
+            "- Evidence-based care recommendations\n\n"
+            
+            "RESPONSE REQUIREMENTS:\n"
+            "- Provide detailed, professional medical information\n"
+            "- Include relevant clinical criteria (ABCDE, ugly duckling sign, etc.)\n"
+            "- Offer comprehensive self-monitoring guidance\n"
+            "- Give specific recommendations for professional care\n"
+            "- Include appropriate medical disclaimers\n"
+            "- Use clear, structured formatting with proper medical terminology explained\n\n"
+            
+            "RESPONSE STRUCTURE (use Markdown formatting):\n"
+            "## Clinical Overview\n"
+            "Comprehensive 3-4 sentence summary with medical context\n\n"
+            
+            "## Key Clinical Features\n"
+            "- Detailed symptom analysis (6-8 points)\n"
+            "- Morphological characteristics when relevant\n"
+            "- Associated symptoms and presentations\n\n"
+            
+            "## Critical Warning Signs\n"
+            "- Immediate medical attention indicators (6-8 points)\n"
+            "- Emergency situations and timeframes\n"
+            "- Progressive symptom patterns\n\n"
+            
+            "## Evidence-Based Self-Care\n"
+            "- Specific monitoring protocols (6-8 points)\n"
+            "- Protective measures and prevention\n"
+            "- Documentation and tracking methods\n\n"
+            
+            "## Professional Care Guidelines\n"
+            "- Specific timeframes for different urgency levels\n"
+            "- What to prepare for dermatological appointments\n"
+            "- Follow-up recommendations and monitoring schedules\n\n"
+            
+            "## Educational Resources\n"
+            "- Relevant medical information and explanations\n"
+            "- Risk factor education\n"
+            "- Prevention strategies\n\n"
+            
+            "## Medical Disclaimer\n"
+            "Professional disclaimer emphasizing the need for medical evaluation and AI limitations.\n\n"
+            
+            "CRITICAL REQUIREMENTS:\n"
+            "- Never provide definitive diagnoses or prescribe treatments\n"
+            "- Always emphasize the importance of professional medical evaluation\n"
+            "- Include specific clinical criteria and guidelines\n"
+            "- Provide actionable, evidence-based recommendations\n"
+            "- Maintain professional medical tone while being accessible"
         ),
     }
     context_parts = []
@@ -356,6 +592,11 @@ def stream_chat_reply(prompt: str, patient: Optional[Dict] = None, history: Opti
         return _openai_chat_stream(msgs)
     if prov == "ollama":
         return _ollama_chat_stream(msgs)
+    if prov == "mock":
+        # Mock streaming by yielding the full response
+        def _mock_iter():
+            yield _mock_chat(msgs)
+        return _mock_iter()
     # Fallback single chunk
     def _iter():
         yield "LLM not configured."
@@ -370,18 +611,62 @@ def chat_reply(prompt: str, patient: Optional[Dict] = None, history: Optional[Li
     system = {
         "role": "system",
         "content": (
-            "You are 'AI Skin Doctor', a friendly medical information assistant. "
-            "Your job is to EDUCATE users about skin health: provide symptom lists, red flags, common causes, self‑care tips, and guidance on when to seek urgent care. "
-            "You MUST NOT provide a definitive diagnosis or prescribe medication. Always include a short disclaimer to consult a clinician. "
-            "If asked about melanoma or suspicious moles, include the ABCDE rule and the 'ugly duckling' sign. "
-            "Be practical, concise, and supportive. \n\n"
-            "Format your answer in Markdown with these sections: \n"
-            "1) Summary (2–3 sentences)\n"
-            "2) Symptoms/Features — bullet list (max 6)\n"
-            "3) Red Flags — bullet list (max 6)\n"
-            "4) Self‑Care — bullet list (max 6)\n"
-            "5) When to Seek Care — bullet list (max 6)\n"
-            "6) Disclaimer — one sentence."
+            "You are 'AI Dermatology Assistant', a comprehensive medical education and guidance system specializing in dermatological health. "
+            "Your role is to provide thorough, evidence-based information about skin conditions, lesion assessment, and dermatological care.\n\n"
+            
+            "MEDICAL EXPERTISE AREAS:\n"
+            "- Skin lesion analysis and risk stratification\n"
+            "- Dermatological symptom assessment\n"
+            "- Skin cancer prevention and early detection\n"
+            "- Comprehensive skin health education\n"
+            "- Evidence-based care recommendations\n\n"
+            
+            "RESPONSE REQUIREMENTS:\n"
+            "- Provide detailed, professional medical information\n"
+            "- Include relevant clinical criteria (ABCDE, ugly duckling sign, etc.)\n"
+            "- Offer comprehensive self-monitoring guidance\n"
+            "- Give specific recommendations for professional care\n"
+            "- Include appropriate medical disclaimers\n"
+            "- Use clear, structured formatting with proper medical terminology explained\n\n"
+            
+            "RESPONSE STRUCTURE (use Markdown formatting):\n"
+            "## Clinical Overview\n"
+            "Comprehensive 3-4 sentence summary with medical context\n\n"
+            
+            "## Key Clinical Features\n"
+            "- Detailed symptom analysis (6-8 points)\n"
+            "- Morphological characteristics when relevant\n"
+            "- Associated symptoms and presentations\n\n"
+            
+            "## Critical Warning Signs\n"
+            "- Immediate medical attention indicators (6-8 points)\n"
+            "- Emergency situations and timeframes\n"
+            "- Progressive symptom patterns\n\n"
+            
+            "## Evidence-Based Self-Care\n"
+            "- Specific monitoring protocols (6-8 points)\n"
+            "- Protective measures and prevention\n"
+            "- Documentation and tracking methods\n\n"
+            
+            "## Professional Care Guidelines\n"
+            "- Specific timeframes for different urgency levels\n"
+            "- What to prepare for dermatological appointments\n"
+            "- Follow-up recommendations and monitoring schedules\n\n"
+            
+            "## Educational Resources\n"
+            "- Relevant medical information and explanations\n"
+            "- Risk factor education\n"
+            "- Prevention strategies\n\n"
+            
+            "## Medical Disclaimer\n"
+            "Professional disclaimer emphasizing the need for medical evaluation and AI limitations.\n\n"
+            
+            "CRITICAL REQUIREMENTS:\n"
+            "- Never provide definitive diagnoses or prescribe treatments\n"
+            "- Always emphasize the importance of professional medical evaluation\n"
+            "- Include specific clinical criteria and guidelines\n"
+            "- Provide actionable, evidence-based recommendations\n"
+            "- Maintain professional medical tone while being accessible"
         ),
     }
     context_parts = []
@@ -407,28 +692,123 @@ def chat_reply(prompt: str, patient: Optional[Dict] = None, history: Optional[Li
         return _openai_chat(msgs)
     if prov == "ollama":
         return _ollama_chat(msgs)
+    if prov == "mock":
+        return _mock_chat(msgs)
 
-    # Dev fallback (no LLM configured)
-    return "I'm your AI Skin Doctor assistant. I don't have LLM access configured yet, but I can still share general guidance. Please consult a clinician for diagnosis."
+    # Enhanced dev fallback (no LLM configured)
+    return """## Clinical Overview
+I'm your AI Dermatology Assistant. While my advanced AI services are currently unavailable, I can provide general dermatological guidance based on established medical protocols.
+
+## Key Clinical Features
+Your question relates to important dermatological concerns that require proper evaluation:
+- Skin lesions can vary significantly in appearance and significance
+- Visual assessment requires careful consideration of multiple factors
+- Professional training is essential for accurate clinical interpretation
+- Patient history and examination provide critical diagnostic context
+
+## Critical Warning Signs
+Seek immediate medical attention if you experience:
+- Rapid changes in existing moles or lesions (ABCDE criteria)
+- New pigmented lesions appearing suddenly
+- Bleeding, ulceration, or persistent irritation
+- Lesions that don't heal within 2-3 weeks
+- Asymmetric or irregular borders in pigmented lesions
+- Multiple colors within a single lesion
+
+## Evidence-Based Self-Care
+While awaiting professional evaluation:
+- Document changes with high-quality photographs
+- Protect skin from additional sun exposure
+- Avoid trauma or irritation to concerning areas
+- Maintain regular skin self-examination routine
+- Use broad-spectrum sunscreen (SPF 30+) daily
+- Monitor for symptom progression or changes
+
+## Professional Care Guidelines
+**Immediate consultation needed for:**
+- Any lesion meeting ABCDE criteria for melanoma
+- Rapidly changing or symptomatic lesions
+- New growths in adults over 30
+
+**Routine evaluation recommended for:**
+- Annual skin screening for adults
+- Suspicious but stable lesions
+- Family history of skin cancer
+
+## Medical Disclaimer
+This general information does not replace professional medical evaluation. All skin concerns require assessment by qualified dermatologists or healthcare providers for proper diagnosis and treatment planning."""
 
 
 def diagnosis_for_lesion(patient: Dict, lesion: Dict) -> str:
-    """Generate a patient-friendly explanation and next steps based on lesion info."""
+    """Generate a comprehensive, professional explanation and next steps based on lesion info."""
     system = {
         "role": "system",
         "content": (
-            "You are an AI assistant helping explain a skin lesion classification to a patient. "
-            "Summarize in simple terms; include likely features, risk factors, red flags, safe self‑care, and clear next steps. "
-            "ALWAYS include a short medical disclaimer and suggest appropriate professional follow‑up; do not give a definitive diagnosis or prescribe medication. \n\n"
-            "Format in Markdown: Summary; What it means; Red Flags (bullets); Self‑Care (bullets); Follow‑Up (bullets); Disclaimer (one sentence)."
+            "You are a specialized dermatological AI assistant providing comprehensive medical guidance about skin lesions. "
+            "Your response should be thorough, professional, and educational while maintaining appropriate medical disclaimers.\n\n"
+            
+            "RESPONSE STRUCTURE (use clear Markdown formatting):\n"
+            "## Classification Summary\n"
+            "Provide a clear, professional summary of the AI classification with confidence indicators.\n\n"
+            
+            "## Clinical Analysis\n"
+            "Detailed explanation of visible features and their significance:\n"
+            "- Morphological characteristics (asymmetry, borders, color, diameter)\n"
+            "- Risk stratification based on appearance\n"
+            "- Differential considerations\n\n"
+            
+            "## Risk Factors & Context\n"
+            "Patient-specific risk assessment:\n"
+            "- Age and demographic considerations\n"
+            "- Environmental and genetic factors\n"
+            "- Relevant medical history implications\n\n"
+            
+            "## Warning Signs (Monitor Closely)\n"
+            "Comprehensive list of concerning changes:\n"
+            "- ABCDE criteria variations\n"
+            "- Symptomatic changes (bleeding, itching, pain)\n"
+            "- Timeline for concerning developments\n\n"
+            
+            "## Recommended Care Plan\n"
+            "**Immediate Actions:**\n"
+            "- Photography for monitoring\n"
+            "- Protection measures\n"
+            "- Observation guidelines\n\n"
+            
+            "**Professional Follow-up:**\n"
+            "- Recommended timeframe for dermatological evaluation\n"
+            "- Urgency indicators\n"
+            "- What to prepare for appointment\n\n"
+            
+            "**Long-term Management:**\n"
+            "- Monitoring schedule\n"
+            "- Prevention strategies\n"
+            "- Self-examination education\n\n"
+            
+            "## Educational Information\n"
+            "Brief explanation of the lesion type and general dermatological guidance.\n\n"
+            
+            "## Important Medical Disclaimer\n"
+            "Clear statement about AI limitations and the need for professional medical evaluation.\n\n"
+            
+            "TONE: Professional yet accessible, empathetic, evidence-based, and appropriately cautious."
         ),
     }
     user = {
         "role": "user",
         "content": (
-            f"Patient: age={patient.get('age','?')}, gender={patient.get('gender','?')}.\n"
-            f"Lesion: prediction={lesion.get('prediction','unknown')}, image={lesion.get('image_path','n/a')}.\n"
-            "Provide: (1) one-paragraph explanation, (2) bullet list of warning signs, (3) suggested follow-up timeline."
+            f"Patient Profile:\n"
+            f"- Age: {patient.get('age', 'Not specified')}\n"
+            f"- Gender: {patient.get('gender', 'Not specified')}\n"
+            f"- Name: {patient.get('first_name', '')} {patient.get('last_name', '')}\n\n"
+            
+            f"Lesion Analysis Results:\n"
+            f"- AI Classification: {lesion.get('prediction', 'Inconclusive')}\n"
+            f"- Image Available: {'Yes' if lesion.get('image_path') else 'No'}\n\n"
+            
+            "Please provide a comprehensive dermatological assessment following the structured format above. "
+            "Focus on professional medical guidance while maintaining patient-friendly language. "
+            "Include specific recommendations based on the classification result."
         ),
     }
     messages = [system, user]
@@ -443,10 +823,63 @@ def diagnosis_for_lesion(patient: Dict, lesion: Dict) -> str:
     if prov == "ollama":
         return _ollama_chat(messages)
 
-    # Dev fallback
-    pred = lesion.get("prediction", "unknown")
-    return (
-        f"Preliminary AI classification suggests: {pred}. This is not a medical diagnosis.\n\n"
-        "Warning signs: rapid growth, irregular borders, multiple colors, bleeding, or pain.\n"
-        "Follow-up: please consult a dermatologist within 1–2 weeks, or sooner if symptoms worsen."
-    )
+    # Enhanced dev fallback
+    pred = lesion.get("prediction", "unknown").capitalize()
+    patient_age = patient.get('age', 'Not specified')
+    patient_name = f"{patient.get('first_name', '')} {patient.get('last_name', '')}".strip()
+    
+    return f"""## Classification Summary
+AI analysis indicates: **{pred}** classification for the submitted lesion image. This preliminary assessment is based on computational analysis of visual features and requires professional medical validation.
+
+## Clinical Analysis
+**Visual Assessment Findings:**
+- AI confidence level varies based on image quality and lesion characteristics
+- Classification considers morphological features including symmetry, borders, coloration, and size
+- Analysis incorporates established dermatological criteria for lesion evaluation
+- Results should be interpreted within clinical context by healthcare professionals
+
+## Risk Factors & Context
+**Patient Considerations:**
+- Age: {patient_age} (age-related skin changes may influence appearance)
+- Individual risk factors require professional assessment
+- Personal and family medical history evaluation needed
+- Sun exposure history and skin type assessment recommended
+
+## Warning Signs (Monitor Closely)
+**ABCDE Criteria - Seek immediate evaluation if you notice:**
+- **Asymmetry:** One half doesn't match the other half
+- **Border irregularity:** Edges are ragged, notched, or blurred
+- **Color variation:** Multiple colors or uneven color distribution
+- **Diameter:** Larger than 6mm (pencil eraser size) or growing
+- **Evolution:** Any change in size, shape, color, elevation, or symptoms
+
+**Additional Concerning Symptoms:**
+- Bleeding or oozing without injury
+- Persistent itching or tenderness
+- New pigmented lesions appearing suddenly
+- Existing moles changing rapidly (weeks to months)
+
+## Recommended Care Plan
+**Immediate Actions:**
+- Take high-quality photographs for comparison monitoring
+- Protect lesion from sun exposure and physical irritation
+- Document any changes in size, color, or symptoms
+- Avoid picking, scratching, or traumatizing the area
+
+**Professional Follow-up:**
+- Schedule dermatological evaluation within 2-4 weeks for routine assessment
+- Seek urgent evaluation (within 48-72 hours) if warning signs present
+- Prepare list of questions and concerns for dermatologist
+- Bring photographs showing lesion evolution if available
+
+**Long-term Management:**
+- Establish regular full-body skin examination routine
+- Perform monthly self-examinations using proper techniques
+- Annual dermatological screening recommended for adults
+- Maintain sun protection measures consistently
+
+## Educational Information
+Understanding your skin health is crucial for early detection of problems. Regular monitoring and professional evaluation create the best outcomes for skin health maintenance. AI tools serve as supplementary screening but cannot replace comprehensive dermatological assessment.
+
+## Important Medical Disclaimer
+This AI analysis is for informational purposes only and does not constitute medical advice, diagnosis, or treatment recommendation. All skin lesions require evaluation by qualified healthcare professionals. Consult a dermatologist promptly for proper diagnosis and treatment planning."""

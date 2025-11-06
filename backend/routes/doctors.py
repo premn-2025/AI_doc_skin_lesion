@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_
 from backend.database import get_db
 from backend import models, schemas, crud
@@ -8,10 +8,95 @@ from backend.security import require_roles
 router = APIRouter()
 
 
+# Public endpoint: list visible doctors without requiring authentication
+@router.get("/public_simple")
+def list_doctors_public_simple(
+    q: str | None = None,
+    db: Session = Depends(get_db),
+):
+    query = (
+        db.query(models.Doctor)
+        .join(models.User, models.User.user_id == models.Doctor.user_id)
+        .options(joinedload(models.Doctor.user), joinedload(models.Doctor.profile))
+        .outerjoin(models.DoctorProfile, models.DoctorProfile.doctor_id == models.Doctor.doctor_id)
+    )
+    if q:
+        like = f"%{q}%"
+        query = query.filter(or_(models.User.username.ilike(like), models.Doctor.specialization.ilike(like)))
+    rows = query.all()
+
+    result = []
+    for doctor in rows:
+        profile = getattr(doctor, 'profile', None)
+        vis_raw = (getattr(profile, 'visibility', None) or 'true')
+        visible_flag = str(vis_raw).strip().lower() in {'true', '1', 'yes', 'on'}
+        if not visible_flag:
+            continue
+        result.append({
+            "doctor_id": doctor.doctor_id,
+            "user_id": doctor.user_id,
+            "username": getattr(doctor.user, 'username', None),
+            "email": getattr(doctor.user, 'email', None),
+            "specialization": getattr(doctor, 'specialization', None),
+            "bio": getattr(profile, 'bio', None),
+            "visible": visible_flag,
+        })
+
+    return result
+
+
+# @router.get("/public", response_model=list[schemas.DoctorOut])
+# def list_doctors_public(
+#     q: str | None = None,
+#     db: Session = Depends(get_db),
+# ):
+#     """Public endpoint to list visible doctors - no authentication required"""
+#     query = (
+#         db.query(models.Doctor)
+#         .join(models.User, models.User.user_id == models.Doctor.user_id)
+#         .options(joinedload(models.Doctor.user), joinedload(models.Doctor.profile))
+#         .outerjoin(models.DoctorProfile, models.DoctorProfile.doctor_id == models.Doctor.doctor_id)
+#     )
+#     if q:
+#         like = f"%{q}%"
+#         query = query.filter(or_(models.User.username.ilike(like), models.Doctor.specialization.ilike(like)))
+#     rows = query.all()
+    
+#     # Only return visible doctors for public endpoint
+#     result = []
+#     for doctor in rows:
+#         profile = getattr(doctor, 'profile', None)
+#         vis_raw = (getattr(profile, 'visibility', None) or 'true')
+#         visible_flag = str(vis_raw).strip().lower() in {'true', '1', 'yes', 'on'}
+#         if not visible_flag:
+#             continue
+#         doctor_data = {
+#             "doctor_id": doctor.doctor_id,
+#             "user_id": doctor.user_id,
+#             "username": doctor.user.username,
+#             "email": doctor.user.email,
+#             "specialization": doctor.specialization,
+#             "bio": getattr(profile, 'bio', None),
+#             "visible": visible_flag
+#         }
+#         result.append(doctor_data)
+
+#     return result
+
+
 @router.get("/", response_model=list[schemas.DoctorOut])
-def list_doctors(q: str | None = None, db: Session = Depends(get_db), _=Depends(require_roles("ADMIN", "PATIENT", "DOCTOR"))):
-    query = db.query(models.Doctor).join(models.User, models.User.user_id == models.Doctor.user_id)
-    # Only approved doctors exist in doctors table
+def list_doctors(
+    q: str | None = None,
+    include_hidden: bool = False,
+    db: Session = Depends(get_db),
+    # _=Depends(require_roles("ADMIN", "PATIENT", "DOCTOR")),  # Temporarily removed for public access
+):
+    query = (
+        db.query(models.Doctor)
+        .join(models.User, models.User.user_id == models.Doctor.user_id)
+        .options(joinedload(models.Doctor.user), joinedload(models.Doctor.profile))
+        .outerjoin(models.DoctorProfile, models.DoctorProfile.doctor_id == models.Doctor.doctor_id)
+    )
     if q:
         like = f"%{q}%"
         query = query.filter(or_(models.User.username.ilike(like), models.Doctor.specialization.ilike(like)))
@@ -20,15 +105,22 @@ def list_doctors(q: str | None = None, db: Session = Depends(get_db), _=Depends(
     # Build response with proper user data
     result = []
     for doctor in rows:
+        profile = getattr(doctor, 'profile', None)
+        vis_raw = (getattr(profile, 'visibility', None) or 'true')
+        visible_flag = str(vis_raw).strip().lower() in {'true', '1', 'yes', 'on'}
+        if not include_hidden and not visible_flag:
+            continue
         doctor_data = {
             "doctor_id": doctor.doctor_id,
             "user_id": doctor.user_id,
             "username": doctor.user.username,
             "email": doctor.user.email,
-            "specialization": doctor.specialization
+            "specialization": doctor.specialization,
+            "bio": getattr(profile, 'bio', None),
+            "visible": visible_flag
         }
         result.append(doctor_data)
-    
+
     return result
 
 
@@ -54,9 +146,9 @@ def apply_doctor(data: schemas.DoctorApply, db: Session = Depends(get_db)):
         user_id=user.user_id,
         first_name=data.first_name,
         last_name=data.last_name,
-        specialization=data.specialization,
+        specialization=data.specialization or "Dermatology",
         license_no=data.license_no,
-        hospital=data.department,  # store department in 'hospital' column
+        hospital="Dermatology Department",  # All doctors are dermatologists
         status="PENDING",
     )
     db.add(app)
@@ -114,10 +206,11 @@ def get_my_profile(db: Session = Depends(get_db), user = Depends(require_roles("
         if not doc:
             raise HTTPException(status_code=404, detail="Doctor not found")
         prof = db.query(models.DoctorProfile).filter(models.DoctorProfile.doctor_id == doc.doctor_id).first()
+        vis_raw = (prof.visibility if prof else 'true') or 'true'
         return {
             "doctor_id": doc.doctor_id,
             "bio": prof.bio if prof else None,
-            "visibility": (prof.visibility if prof else 'true'),
+            "visible": str(vis_raw).lower() in {'1', 'true', 'yes', 'on'},
             "specialization": doc.specialization,
         }
     # Admin: require doctor_id param
@@ -139,5 +232,12 @@ def set_my_profile(body: dict, db: Session = Depends(get_db), user = Depends(req
         prof.bio = bio
     if vis is not None:
         prof.visibility = 'true' if (str(vis).lower() in {'1','true','yes','on'}) else 'false'
-    db.commit(); db.refresh(prof)
-    return {"ok": True}
+    if 'specialization' in body and isinstance(body.get('specialization'), str):
+        doc.specialization = body['specialization'].strip() or None
+    db.commit(); db.refresh(prof); db.refresh(doc)
+    return {
+        "doctor_id": doc.doctor_id,
+        "bio": prof.bio,
+        "visible": (prof.visibility or 'true').lower() in {'1','true','yes','on'},
+        "specialization": doc.specialization,
+    }

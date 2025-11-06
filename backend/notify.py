@@ -1,4 +1,5 @@
-from typing import Dict, Set
+from typing import Dict, Iterable, Set
+import asyncio
 from fastapi import WebSocket
 
 
@@ -19,20 +20,24 @@ class NotificationHub:
             pass
 
     @classmethod
-    def send(cls, user_id: int, event: str, payload: dict):
+    async def send(cls, user_id: int, event: str, payload: dict):
         data = {"event": event, **payload}
+        stale: list[WebSocket] = []
         for ws in list(cls.by_user.get(user_id, set())):
             try:
-                ws.send_json(data)
+                await ws.send_json(data)
             except Exception:
-                try:
-                    ws.close()
-                except Exception:
-                    pass
-                cls.unregister(user_id, ws)
+                stale.append(ws)
+        for ws in stale:
+            try:
+                await ws.close()
+            except Exception:
+                pass
+            cls.unregister(user_id, ws)
 
     @classmethod
-    def send_many(cls, user_ids: Set[int] | list[int], event: str, payload: dict):
-        for uid in set(user_ids):
-            cls.send(uid, event, payload)
-
+    async def send_many(cls, user_ids: Iterable[int], event: str, payload: dict):
+        uniq = set(user_ids)
+        if not uniq:
+            return
+        await asyncio.gather(*(cls.send(uid, event, payload) for uid in uniq))

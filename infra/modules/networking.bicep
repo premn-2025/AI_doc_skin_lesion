@@ -28,18 +28,32 @@ resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2023-09-0
   tags: tags
   properties: {
     securityRules: [
-      // Application Gateway rules
+      // Application Gateway rules for V2 SKU
       {
-        name: 'AllowGatewayManagerInbound'
+        name: 'AllowInternetInboundForAppGateway'
         properties: {
-          description: 'Allow Gateway Manager inbound traffic'
-          protocol: 'Tcp'
+          description: 'Allow Internet inbound traffic for Application Gateway V2'
+          protocol: '*'
           sourcePortRange: '*'
           destinationPortRange: '65200-65535'
-          sourceAddressPrefix: 'GatewayManager'
-          destinationAddressPrefix: '*'
+          sourceAddressPrefix: 'Internet'
+          destinationAddressPrefix: '10.0.1.0/24'
           access: 'Allow'
           priority: 100
+          direction: 'Inbound'
+        }
+      }
+      {
+        name: 'AllowAzureLoadBalancerInbound'
+        properties: {
+          description: 'Allow Azure Load Balancer inbound traffic'
+          protocol: '*'
+          sourcePortRange: '*'
+          destinationPortRange: '*'
+          sourceAddressPrefix: 'AzureLoadBalancer'
+          destinationAddressPrefix: '10.0.1.0/24'
+          access: 'Allow'
+          priority: 110
           direction: 'Inbound'
         }
       }
@@ -53,7 +67,7 @@ resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2023-09-0
           sourceAddressPrefix: '*'
           destinationAddressPrefix: '*'
           access: 'Allow'
-          priority: 110
+          priority: 120
           direction: 'Inbound'
         }
       }
@@ -67,7 +81,7 @@ resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2023-09-0
           sourceAddressPrefix: '*'
           destinationAddressPrefix: '*'
           access: 'Allow'
-          priority: 120
+          priority: 130
           direction: 'Inbound'
         }
       }
@@ -98,21 +112,6 @@ resource networkSecurityGroup 'Microsoft.Network/networkSecurityGroups@2023-09-0
           destinationAddressPrefix: '*'
           access: 'Allow'
           priority: 300
-          direction: 'Inbound'
-        }
-      }
-      // Deny all other inbound traffic
-      {
-        name: 'DenyAllInbound'
-        properties: {
-          description: 'Deny all other inbound traffic'
-          protocol: '*'
-          sourcePortRange: '*'
-          destinationPortRange: '*'
-          sourceAddressPrefix: '*'
-          destinationAddressPrefix: '*'
-          access: 'Deny'
-          priority: 4096
           direction: 'Inbound'
         }
       }
@@ -189,7 +188,7 @@ resource virtualNetwork 'Microsoft.Network/virtualNetworks@2023-09-01' = {
       {
         name: 'subnet-container-apps'
         properties: {
-          addressPrefix: '10.0.5.0/23'
+          addressPrefix: '10.0.6.0/23'
           networkSecurityGroup: {
             id: networkSecurityGroup.id
           }
@@ -217,6 +216,8 @@ resource publicIP 'Microsoft.Network/publicIPAddresses@2023-09-01' = {
 }
 
 // ========== APPLICATION GATEWAY ==========
+// TEMPORARILY COMMENTED OUT - WILL ADD BACK AFTER OTHER SERVICES ARE DEPLOYED
+/*
 resource applicationGateway 'Microsoft.Network/applicationGateways@2023-09-01' = {
   name: appGatewayName
   location: location
@@ -300,6 +301,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2023-09-01' =
         name: 'appServiceRoutingRule'
         properties: {
           ruleType: 'Basic'
+          priority: 100
           httpListener: {
             id: resourceId('Microsoft.Network/applicationGateways/httpListeners', appGatewayName, 'appGatewayHttpListener')
           }
@@ -324,6 +326,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2023-09-01' =
     }
   }
 }
+*/
 
 // ========== LOAD BALANCER ==========
 resource loadBalancer 'Microsoft.Network/loadBalancers@2023-09-01' = {
@@ -401,11 +404,13 @@ output privateSubnetId string = '${virtualNetwork.id}/subnets/subnet-private'
 output functionsSubnetId string = '${virtualNetwork.id}/subnets/subnet-functions'
 output containerAppsSubnetId string = '${virtualNetwork.id}/subnets/subnet-container-apps'
 
-// Application Gateway outputs
+// Application Gateway outputs - TEMPORARILY COMMENTED OUT
+/*
 output applicationGatewayId string = applicationGateway.id
 output applicationGatewayName string = applicationGateway.name
 output applicationGatewayFqdn string = publicIP.properties.dnsSettings.fqdn
 output publicIpAddress string = publicIP.properties.ipAddress
+*/
 
 // Load Balancer outputs
 output loadBalancerId string = loadBalancer.id

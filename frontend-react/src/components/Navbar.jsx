@@ -20,7 +20,6 @@ export default function Navbar({ onLogout }) {
           <>
             <Nav to="/admin" label="Admin" active={loc.pathname==='/admin'} />
             <Nav to="/appointments" label="Appointments" active={loc.pathname==='/appointments'} />
-            <Nav to="/transactions" label="Transactions" active={loc.pathname==='/transactions'} />
             <Nav to="/chat" label="AI Chat" active={loc.pathname==='/chat'} />
             <Nav to="/messages" label="Messages" active={loc.pathname==='/messages'} />
           </>
@@ -28,7 +27,6 @@ export default function Navbar({ onLogout }) {
           <>
             <Nav to="/doctor" label="Doctor Portal" active={loc.pathname==='/doctor'} />
             <Nav to="/appointments" label="Appointments" active={loc.pathname==='/appointments'} />
-            <Nav to="/transactions" label="Transactions" active={loc.pathname==='/transactions'} />
             <Nav to="/chat" label="AI Chat" active={loc.pathname==='/chat'} />
             <Nav to="/messages" label="Messages" active={loc.pathname==='/messages'} />
           </>
@@ -38,7 +36,6 @@ export default function Navbar({ onLogout }) {
             <Nav to="/lesions" label="Lesion Classification" active={loc.pathname==='/lesions'} />
             <Nav to="/chat" label="AI Chat" active={loc.pathname==='/chat'} />
             <Nav to="/appointments" label="Appointments" active={loc.pathname==='/appointments'} />
-            <Nav to="/transactions" label="Transactions" active={loc.pathname==='/transactions'} />
             <Nav to="/messages" label="Messages" active={loc.pathname==='/messages'} />
           </>
         )}

@@ -8,6 +8,7 @@ from typing import List, Dict, Optional
 from backend.llm_service import chat_reply, diagnosis_for_lesion, stream_chat_reply
 from backend.llm_service import _provider  # type: ignore
 from fastapi.responses import StreamingResponse
+from backend.security import get_current_user
 
 router = APIRouter()
 
@@ -24,12 +25,19 @@ class ChatRequest(BaseModel):
 
 
 @router.post("/chat")
-def chat(req: ChatRequest, db: Session = Depends(get_db)):
+def chat(
+    req: ChatRequest,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
     patient_dict = None
     if req.patient_id:
         patient = db.query(models.Patient).filter(models.Patient.patient_id == req.patient_id).first()
         if not patient:
             raise HTTPException(status_code=404, detail="Patient not found")
+        role = (user.role or "").upper()
+        if role == "PATIENT" and patient.user_id != user.user_id:
+            raise HTTPException(status_code=403, detail="Cannot access another patient's context")
         # minimal patient context
         patient_dict = {
             "first_name": patient.first_name,
@@ -47,10 +55,21 @@ class DiagnoseRequest(BaseModel):
 
 
 @router.post("/diagnose")
-def diagnose(req: DiagnoseRequest, db: Session = Depends(get_db)):
+def diagnose(
+    req: DiagnoseRequest,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
     patient = db.query(models.Patient).filter(models.Patient.patient_id == req.patient_id).first()
     if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
+    role = (user.role or "").upper()
+    if role == "PATIENT" and patient.user_id != user.user_id:
+        raise HTTPException(status_code=403, detail="Cannot access another patient's lesion")
+    if role == "DOCTOR":
+        doctor = db.query(models.Doctor).filter(models.Doctor.user_id == user.user_id).first()
+        if not doctor:
+            raise HTTPException(status_code=403, detail="Doctor profile required")
     lesion = db.query(models.Lesion).filter(models.Lesion.lesion_id == req.lesion_id).first()
     if not lesion:
         raise HTTPException(status_code=404, detail="Lesion not found")
@@ -98,11 +117,18 @@ def status():
 
 
 @router.post("/chat_stream")
-def chat_stream(req: ChatRequest, db: Session = Depends(get_db)):
+def chat_stream(
+    req: ChatRequest,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
     patient_dict = None
     if req.patient_id:
         patient = db.query(models.Patient).filter(models.Patient.patient_id == req.patient_id).first()
         if patient:
+            role = (user.role or "").upper()
+            if role == "PATIENT" and patient.user_id != user.user_id:
+                raise HTTPException(status_code=403, detail="Cannot access another patient's context")
             patient_dict = {
                 "first_name": patient.first_name,
                 "last_name": patient.last_name,

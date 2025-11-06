@@ -17,8 +17,6 @@ export default function AdminDashboard(){
   const [usersPage, setUsersPage] = useState(1)
   const [usersQ, setUsersQ] = useState('')
   const [usersRole, setUsersRole] = useState('')
-  const [suspend, setSuspend] = useState({ open:false, user:null })
-  const [terminate, setTerminate] = useState({ open:false, user:null, reason_code:'REQUEST', reason_text:'' })
   // Doctors
   const [docs, setDocs] = useState([])
   const [docsTotal, setDocsTotal] = useState(0)
@@ -28,8 +26,9 @@ export default function AdminDashboard(){
   const [logs, setLogs] = useState([])
   const [logsTotal, setLogsTotal] = useState(0)
   const [logsPage, setLogsPage] = useState(1)
-  // Settings
-  const [settings, setSettings] = useState({})
+  // Reviews
+  const [reviews, setReviews] = useState([])
+
 
   useEffect(()=>{ (async()=>{ try{ setOverview(await api.adminOverview()) }catch{} })() },[])
   async function refreshOverview(){ try{ setOverview(await api.adminOverview()) }catch{} }
@@ -58,8 +57,15 @@ export default function AdminDashboard(){
   }
   useEffect(()=>{ if(tab==='audit') loadLogs(1) }, [tab])
 
-  async function loadSettings(){ try{ setSettings(await api.adminGetSettings()) }catch{} }
-  useEffect(()=>{ if(tab==='settings') loadSettings() }, [tab])
+
+
+  async function loadReviews(){
+    try{
+      const data = await api.getPendingReviews()
+      setReviews(data)
+    }catch(e){ console.error('Failed to load reviews:', e) }
+  }
+  useEffect(()=>{ if(tab==='reviews') loadReviews() }, [tab])
 
   const appsMax = Math.max(1, Math.ceil(appsTotal/20))
   const usersMax = Math.max(1, Math.ceil(usersTotal/20))
@@ -77,10 +83,18 @@ export default function AdminDashboard(){
   async function exportApps(){ try{ await api.adminExportDoctorApps({ status: appsStatus||undefined, q: appsQ||undefined }) }catch(e){ alert(e.message) } }
 
   // Role changes are handled via Applications approval; no direct role changes here per requirements.
-  async function doSuspend(){ if(!suspend.user) return; const status = (suspend.user.status==='SUSPENDED')?'ACTIVE':'SUSPENDED'; await api.adminUpdateUserStatus(suspend.user.user_id, status); setSuspend({open:false,user:null}); loadUsers() }
-  async function doTerminate(){ if(!terminate.user) return; await api.adminTerminateUser(terminate.user.user_id, terminate.reason_code, terminate.reason_text); setTerminate({open:false,user:null,reason_code:'REQUEST',reason_text:''}); loadUsers() }
 
-  async function saveSettings(e){ e.preventDefault(); const form = new FormData(e.target); const obj={}; for(const [k,v] of form.entries()){ obj[k]=v }; await api.adminSetSettings(obj); loadSettings() }
+
+
+  async function handleReviewAction(reviewId, status, comment = '') {
+    try {
+      await api.updateReviewStatus(reviewId, { status, admin_comment: comment })
+      await loadReviews() // Refresh the list
+      alert(`Review ${status.toLowerCase()} successfully`)
+    } catch (error) {
+      alert(error.message || `Failed to ${status.toLowerCase()} review`)
+    }
+  }
 
   return (
     <div>
@@ -90,7 +104,7 @@ export default function AdminDashboard(){
           <button className={"btn-ghost "+(tab==='apps'?'underline':'')} onClick={()=>setTab('apps')}>Applications</button>
           <button className={"btn-ghost "+(tab==='users'?'underline':'')} onClick={()=>setTab('users')}>Users</button>
           <button className={"btn-ghost "+(tab==='doctors'?'underline':'')} onClick={()=>setTab('doctors')}>Doctors</button>
-          <button className={"btn-ghost "+(tab==='settings'?'underline':'')} onClick={()=>setTab('settings')}>Settings</button>
+          <button className={"btn-ghost "+(tab==='reviews'?'underline':'')} onClick={()=>setTab('reviews')}>Reviews</button>
           <button className={"btn-ghost "+(tab==='audit'?'underline':'')} onClick={()=>setTab('audit')}>Audit Log</button>
         </div>
       </div>
@@ -188,10 +202,7 @@ export default function AdminDashboard(){
                     <td>{u.email}</td>
                     <td><span className="chip">{u.role}</span></td>
                     <td>
-                      <div className="row">
-                        <button className="btn-ghost" onClick={()=>setSuspend({ open:true, user:u })}>Suspend/Unsuspend</button>
-                        <button className="button" onClick={()=>setTerminate({ open:true, user:u, reason_code:'REQUEST', reason_text:'' })}>Terminate</button>
-                      </div>
+                      {/* Account management buttons removed as requested */}
                     </td>
                   </tr>
                 ))}
@@ -205,23 +216,7 @@ export default function AdminDashboard(){
               <button className="button" disabled={usersPage>=usersMax} onClick={()=>loadUsers(usersPage+1)}>Next</button>
             </div>
           </div>
-          <ConfirmModal open={suspend.open} title={suspend.user?`Confirm ${suspend?.user?.status==='SUSPENDED'?'Unsuspend':'Suspend'} ${suspend.user.username}`:''} onClose={()=>setSuspend({open:false,user:null})} onConfirm={doSuspend} confirmText="Confirm">
-            <div className="text-sm">This will {suspend?.user?.status==='SUSPENDED'?'reactivate':'temporarily block'} the account. Are you sure?</div>
-          </ConfirmModal>
-          <ConfirmModal open={terminate.open} title={terminate.user?`Terminate ${terminate.user.username}`:''} onClose={()=>setTerminate({open:false,user:null,reason_code:'REQUEST',reason_text:''})} onConfirm={doTerminate} confirmText="Terminate">
-            <div className="grid gap-2">
-              <label className="text-sm">Reason code</label>
-              <select value={terminate.reason_code} onChange={e=>setTerminate({...terminate, reason_code:e.target.value})}>
-                <option value="REQUEST">REQUEST</option>
-                <option value="ABUSE">ABUSE</option>
-                <option value="FRAUD">FRAUD</option>
-                <option value="OTHER">OTHER</option>
-              </select>
-              <label className="text-sm">Details (optional)</label>
-              <input value={terminate.reason_text} onChange={e=>setTerminate({...terminate, reason_text:e.target.value})} placeholder="Add context" />
-              <div className="muted">Appointments after today will be cancelled automatically. This action is logged.</div>
-            </div>
-          </ConfirmModal>
+
         </div>
       )}
 
@@ -259,28 +254,74 @@ export default function AdminDashboard(){
         </div>
       )}
 
-      {tab==='settings' && (
+      {tab==='reviews' && (
         <div className="card">
-          <h3 className="text-lg font-semibold mb-2">System Settings</h3>
-          <form onSubmit={saveSettings} className="grid gap-3" style={{gridTemplateColumns:'1fr 1fr'}}>
-            <div>
-              <label className="text-sm">LESION_MALIGNANT_THRESHOLD</label>
-              <input name="LESION_MALIGNANT_THRESHOLD" defaultValue={settings['LESION_MALIGNANT_THRESHOLD']||''} />
+          <div className="row" style={{justifyContent:'space-between'}}>
+            <h3 className="text-lg font-semibold">Pending Reviews</h3>
+            <div className="muted">{reviews.length} pending reviews</div>
+          </div>
+          {reviews.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              No pending reviews
             </div>
-            <div>
-              <label className="text-sm">JWT_LEEWAY_SECONDS</label>
-              <input name="JWT_LEEWAY_SECONDS" defaultValue={settings['JWT_LEEWAY_SECONDS']||''} />
+          ) : (
+            <div style={{overflowX:'auto'}}>
+              <table>
+                <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Rating</th><th>Review</th><th>Date</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {reviews.map(review=> (
+                    <tr key={review.review_id}>
+                      <td>{review.review_id}</td>
+                      <td>{review.patient_name || `Patient #${review.patient_id}`}</td>
+                      <td>{review.doctor_name || `Doctor #${review.doctor_id}`}</td>
+                      <td>
+                        <div className="flex items-center">
+                          <span className="mr-1">{review.rating}</span>
+                          <span className="text-yellow-400">★</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="max-w-xs truncate" title={review.review_text}>
+                          {review.review_text || 'No comment'}
+                        </div>
+                      </td>
+                      <td>{new Date(review.created_at).toLocaleDateString()}</td>
+                      <td>
+                        <div className="flex space-x-2">
+                          <button 
+                            className="btn-primary text-sm px-3 py-1" 
+                            onClick={() => {
+                              const comment = prompt('Add admin comment (optional):')
+                              if (comment !== null) {
+                                handleReviewAction(review.review_id, 'APPROVED', comment)
+                              }
+                            }}
+                          >
+                            Approve
+                          </button>
+                          <button 
+                            className="bg-red-600 hover:bg-red-700 text-white text-sm px-3 py-1 rounded" 
+                            onClick={() => {
+                              const comment = prompt('Reason for rejection (optional):')
+                              if (comment !== null) {
+                                handleReviewAction(review.review_id, 'REJECTED', comment)
+                              }
+                            }}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div>
-              <label className="text-sm">FRONTEND_ORIGINS</label>
-              <input name="FRONTEND_ORIGINS" defaultValue={settings['FRONTEND_ORIGINS']||''} />
-            </div>
-            <div className="col-span-2">
-              <button className="button" type="submit">Save</button>
-            </div>
-          </form>
+          )}
         </div>
       )}
+
+
 
       {tab==='audit' && (
         <div className="card">

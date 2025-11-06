@@ -51,42 +51,14 @@ class LesionOut(LesionCreate):
     created_at: datetime
     risk_score: float | None = None
     explain_url: str | None = None
+    image_filename: str | None = None
+    image_content_type: str | None = None  
+    image_size: int | None = None
+    has_blob_image: bool = False  # Helper field to indicate if BLOB data exists
 
     model_config = {"from_attributes": True}
 
-# Transaction
-class TransactionCreate(BaseModel):
-    user_id: int
-    amount: float
-    status: Optional[str] = None
-    category: Optional[str] = None
-
-class TransactionOut(TransactionCreate):
-    transaction_id: int
-    created_at: datetime
-
-    model_config = {"from_attributes": True}
-
-class TransactionStatusUpdate(BaseModel):
-    status: str
-    reason: Optional[str] = None
-
-class TransactionsSummaryOut(BaseModel):
-    pending: float
-    completed: float
-    failed: float
-    refunded: float | None = 0.0
-    count: int
-
-class TransactionMetaIn(BaseModel):
-    method: Optional[str] = None
-    reference: Optional[str] = None
-    note: Optional[str] = None
-
-class TransactionDetailOut(TransactionOut):
-    method: Optional[str] = None
-    reference: Optional[str] = None
-    note: Optional[str] = None
+## Transactions removed: delete transaction-related schemas
 
 # Doctors
 class DoctorOut(BaseModel):
@@ -95,6 +67,8 @@ class DoctorOut(BaseModel):
     username: str
     email: EmailStr
     specialization: Optional[str] = None
+    bio: Optional[str] = None
+    visible: bool = True
 
     model_config = {"from_attributes": True}
 
@@ -103,9 +77,8 @@ class DoctorApply(BaseModel):
     last_name: str
     email: EmailStr
     password: str
-    specialization: Optional[str] = None
+    specialization: Optional[str] = "Dermatology"
     license_no: Optional[str] = None
-    department: Optional[str] = None
 
 class DoctorApplicationOut(BaseModel):
     application_id: int
@@ -114,9 +87,8 @@ class DoctorApplicationOut(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     email: EmailStr
-    specialization: Optional[str] = None
+    specialization: Optional[str] = "Dermatology"
     license_no: Optional[str] = None
-    department: Optional[str] = None
     status: str
     created_at: datetime
 
@@ -239,6 +211,7 @@ class DiagnosisReportOut(BaseModel):
     summary: str | None = None
     details: str
     created_at: datetime
+    image_path: str | None = None
     model_config = {"from_attributes": True}
 
 # Lesion review + enriched list
@@ -259,3 +232,39 @@ class LesionWithReviewOut(BaseModel):
     prediction: str | None = None
     created_at: datetime
     latest_review: dict | None = None
+
+
+# Review schemas
+class ReviewCreate(BaseModel):
+    patient_id: int
+    doctor_id: int
+    appointment_id: int
+    rating: int  # 1-5 scale
+    review_text: Optional[str] = None
+
+class ReviewUpdate(BaseModel):
+    rating: Optional[int] = None
+    review_text: Optional[str] = None
+
+class ReviewAdminAction(BaseModel):
+    status: str  # APPROVED | REJECTED
+    admin_comment: Optional[str] = None
+
+class ReviewOut(BaseModel):
+    review_id: int
+    patient_id: int
+    doctor_id: int
+    appointment_id: int
+    rating: int
+    review_text: Optional[str] = None
+    status: str
+    admin_comment: Optional[str] = None
+    reviewed_by: Optional[int] = None
+    created_at: datetime
+    reviewed_at: Optional[datetime] = None
+    
+    # Related data
+    patient_name: Optional[str] = None
+    doctor_name: Optional[str] = None
+    
+    model_config = {"from_attributes": True}

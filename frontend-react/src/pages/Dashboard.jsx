@@ -1,4 +1,4 @@
-import { LuActivity, LuMessageSquare, LuCalendar, LuCreditCard, LuUpload, LuClock, LuWallet } from 'react-icons/lu'
+import { LuActivity, LuMessageSquare, LuCalendar, LuUpload, LuClock } from 'react-icons/lu'
 import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 import { Navigate } from 'react-router-dom'
@@ -9,7 +9,7 @@ export default function Dashboard(){
   const name = localStorage.getItem('username') || 'Patient'
   const [loading, setLoading] = useState(true)
   const [nextAppt, setNextAppt] = useState(null)
-  const [outstanding, setOutstanding] = useState(0)
+  // Transactions removed: omit outstanding balance
   const [lastAI, setLastAI] = useState('')
 
   useEffect(()=>{
@@ -23,10 +23,7 @@ export default function Dashboard(){
           .sort((a,b)=> a.dt - b.dt)
         setNextAppt(future[0] || null)
       }catch{}
-      try{
-        const s = await api.transactionsSummary()
-        setOutstanding(s && s.pending ? s.pending : 0)
-      }catch{}
+      // Transactions feature removed; skip summary loading
       try{
         const saved = JSON.parse(localStorage.getItem('chat_history')||'[]')
         const last = [...saved].reverse().find(m=> m.who==='AI')
@@ -59,7 +56,7 @@ export default function Dashboard(){
       {/* Overview metrics */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         <MetricCard icon={<LuClock />} title="Next appointment" value={loading? '—' : (nextAppt? fmt(nextAppt.appointment_date) : 'No upcoming') } />
-        <MetricCard icon={<LuWallet />} title="Outstanding" value={`₹ ${Number(outstanding||0).toFixed(2)}`} />
+        
         <MetricCard icon={<LuMessageSquare />} title="Last AI reply" value={lastAI ? (lastAI.length>42? lastAI.slice(0,42)+'…' : lastAI) : '—'} />
       </section>
 
@@ -67,7 +64,7 @@ export default function Dashboard(){
         <Card icon={<LuActivity />} title="Lesion Classification" desc="Upload a lesion image and get AI prediction." href="/lesions" />
         <Card icon={<LuMessageSquare />} title="AI Doctor Chat" desc="Chat with the AI Doctor for guidance." href="/chat" />
         <Card icon={<LuCalendar />} title="Appointments" desc="Book and manage visits." href="/appointments" />
-        <Card icon={<LuCreditCard />} title="Transactions" desc="View and manage payments." href="/transactions" />
+        
       </section>
     </div>
   )
